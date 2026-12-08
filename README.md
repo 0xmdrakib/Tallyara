@@ -2,7 +2,7 @@
 
 Tallyara is an analytics dashboard for builders on Base. Understand wallet activity, transactions, and user journeys across the applications you build, all in one workspace.
 
-Live app: [https://builders.rakibhq.xyz](https://builders.rakibhq.xyz)
+Live app: [https://tallyara.rakibhq.xyz/](https://tallyara.rakibhq.xyz/)
 
 ---
 
@@ -61,7 +61,11 @@ Wallet address is the only explicit end-user analytics identifier. Sensitive pro
 - React 19 and TypeScript
 - Next.js
 - Tailwind CSS and custom CSS
-- PostgreSQL and Drizzle ORM
+- Neon PostgreSQL and Drizzle ORM
 - Vercel
 - PostHog JavaScript SDK
 - Recharts and Lucide icons
+
+## License
+
+The source code is available under the [MIT License](LICENSE).

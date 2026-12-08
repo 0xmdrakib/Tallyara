@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 20
     env:
       DATABASE_URL: ''
+      DATABASE_URL_UNPOOLED: ''
       POSTHOG_PROJECT_ID: ''
       POSTHOG_PUBLIC_KEY: ''
       POSTHOG_REGION: ''
@@ -77,15 +78,20 @@ jobs:
       - name: Verify private workspace with PostgreSQL
         shell: bash
         env:
-          DATABASE_URL: postgresql://tallyara_test:tallyara_ci_test_only@127.0.0.1:5432/tallyara_test
+          DATABASE_URL: postgresql://tallyara_app:tallyara_runtime_ci_only@127.0.0.1:5432/tallyara_test
+          DATABASE_URL_UNPOOLED: postgresql://tallyara_test:tallyara_ci_test_only@127.0.0.1:5432/tallyara_test
           NEXTAUTH_URL: http://127.0.0.1:5174
           NEXTAUTH_SECRET: temporary-ci-test-only-01234567890
           GOOGLE_CLIENT_ID: local-test-client
           GOOGLE_CLIENT_SECRET: local-test-client-secret
           TALLYARA_OWNER_EMAIL: owner@gmail.com
           TALLYARA_TEST_URL: http://127.0.0.1:5174
+          POSTGRES_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          npm run db:migrate
+          docker exec "$POSTGRES_TEST_CONTAINER" psql -U tallyara_test -d tallyara_test -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE tallyara_app LOGIN PASSWORD 'tallyara_runtime_ci_only'"
+          npm run db:migrate -- --grant-runtime
+          unset DATABASE_URL_UNPOOLED
           node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 5174 > "$RUNNER_TEMP/tallyara-workspace.log" 2>&1 &
           workspace_pid=$!
           trap 'kill "$workspace_pid" 2>/dev/null || true' EXIT

@@ -19,7 +19,11 @@ test('an unconfigured workspace returns empty data without reading private confi
 test('the homepage and sign-in render with blank Google configuration', async () => {
   const homepage = await call('/');
   assert.equal(homepage.status, 200);
-  assert.match(await homepage.text(), /<title>Tallyara<\/title>/);
+  const html = await homepage.text();
+  assert.match(html, /<title>Tallyara<\/title>/);
+  assert.ok(html.includes('rel="canonical" href="https://tallyara.rakibhq.xyz"'));
+  assert.ok(html.includes('property="og:image" content="https://tallyara.rakibhq.xyz/social/tallyara-v1.png"'));
+  assert.ok(html.includes('name="twitter:image" content="https://tallyara.rakibhq.xyz/social/tallyara-v1.png"'));
   const signIn = await call('/sign-in');
   assert.equal(signIn.status, 200);
   assert.match(await signIn.text(), /Google sign-in is not configured yet/);

@@ -3,7 +3,7 @@ import "./globals.css";
 import "./polish.css";
 
 const title = "Tallyara";
-const siteUrl = new URL("https://builders.rakibhq.xyz");
+const siteUrl = new URL("https://tallyara.rakibhq.xyz");
 const socialDescription = "Analytics for builders on Base. Wallets, transactions, and product insights.";
 const socialImage = {
   url: "/social/tallyara-v1.png",

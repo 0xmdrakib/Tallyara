@@ -1,4 +1,4 @@
-import { pgTable, text, integer, boolean, bigint, primaryKey } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, boolean, bigint, index, primaryKey, timestamp } from 'drizzle-orm/pg-core';
 
 export const apps = pgTable('apps', {
   owner: text('owner').notNull(), id: text('id').notNull(), name: text('name').notNull(),
@@ -14,7 +14,14 @@ export const workspaceSettings = pgTable('workspace_settings', {
 });
 export const queryCache = pgTable('query_cache', {
   key: text('key').primaryKey(), payload: text('payload').notNull(), expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
-});
+}, (t) => [index('query_cache_expires_at_idx').on(t.expiresAt)]);
+
+export const requestLimits = pgTable('request_limits', {
+  owner: text('owner').notNull(),
+  scope: text('scope').notNull(),
+  used: integer('used').notNull(),
+  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+}, (t) => [primaryKey({ columns: [t.owner, t.scope] })]);
 export const savedFunnels = pgTable('saved_funnels', {
   owner: text('owner').notNull(), id: text('id').notNull(), name: text('name').notNull(),
   steps: text('steps').notNull(), windowHours: integer('window_hours').notNull(),

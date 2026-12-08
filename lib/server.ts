@@ -1,6 +1,6 @@
-import { eq, and } from 'drizzle-orm';
+import { eq, and, lt, lte, or, sql } from 'drizzle-orm';
 import { getDb, hasDatabaseConfig } from '@/db';
-import { apps, workspaceSettings } from '@/db/schema';
+import { apps, requestLimits, workspaceSettings } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
 import { defaultSettings, type WorkspaceSettings, type TrackedApp } from './types';
 
@@ -11,8 +11,41 @@ export async function requireOwner() {
   if (!hasDatabaseConfig()) throw new HttpError(503, 'Workspace storage has not been configured.');
   return user.userId;
 }
-export class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
-export function responseError(error: unknown) { if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status }); console.error(JSON.stringify({ event: 'tallyara_api_error', type: error instanceof Error ? error.name : 'unknown' })); return Response.json({ error: 'The request could not be completed. Please try again.' }, { status: 500 }); }
+const requestsPerMinute = { write: 20, analytics: 8 };
+
+export async function reserveWorkspaceRequest(owner: string, scope: keyof typeof requestsPerMinute) {
+  const now = sql`statement_timestamp()`;
+  const [reservation] = await getDb().insert(requestLimits)
+    .values({ owner, scope, used: 1, resetAt: sql`${now} + interval '1 minute'` })
+    .onConflictDoUpdate({
+      target: [requestLimits.owner, requestLimits.scope],
+      set: {
+        used: sql`case when ${requestLimits.resetAt} <= ${now} then 1 else ${requestLimits.used} + 1 end`,
+        resetAt: sql`case when ${requestLimits.resetAt} <= ${now} then excluded.reset_at else ${requestLimits.resetAt} end`,
+      },
+      setWhere: or(lte(requestLimits.resetAt, now), lt(requestLimits.used, requestsPerMinute[scope])),
+    })
+    .returning({ used: requestLimits.used });
+
+  if (!reservation) {
+    throw new HttpError(429, 'Too many workspace requests. Wait a minute and try again.', {
+      'Cache-Control': 'no-store',
+      'Retry-After': '60',
+    });
+  }
+}
+
+export async function requireWorkspaceWriter(request: Request) {
+  sameOrigin(request);
+  const owner = await requireOwner();
+  await reserveWorkspaceRequest(owner, 'write');
+  return owner;
+}
+
+export class HttpError extends Error {
+  constructor(public status: number, message: string, public headers?: HeadersInit) { super(message); }
+}
+export function responseError(error: unknown) { if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status, headers: error.headers }); console.error(JSON.stringify({ event: 'tallyara_api_error', type: error instanceof Error ? error.name : 'unknown' })); return Response.json({ error: 'The request could not be completed. Please try again.' }, { status: 500 }); }
 export function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');
   const url = new URL(request.url);

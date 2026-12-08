@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { eq, lte } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { queryCache } from '@/db/schema';
-import { getApps, getSettings, HttpError, requireOwner, responseError, runtimeValue } from '@/lib/server';
+import { getApps, getSettings, HttpError, requireOwner, reserveWorkspaceRequest, responseError, runtimeValue } from '@/lib/server';
 import { appIdPattern } from '@/lib/app-config';
 import type { DataResponse, AnalyticsEvent } from '@/lib/types';
 import { cleanProperties } from '@/packages/sdk/src/privacy';
@@ -19,7 +19,12 @@ export async function GET(request: Request) {
     const cached = url.searchParams.get('refresh') === '1' ? undefined : (await getDb().select().from(queryCache).where(eq(queryCache.key, key)).limit(1))[0];
     if (cached && cached.expiresAt > Date.now()) return Response.json({ ...JSON.parse(cached.payload), cached: true }, { headers: { 'Cache-Control': 'private, no-store' } });
     const from = new Date(Date.now() - Math.max(days * 2, 90) * 86400000).toISOString(); const to = new Date().toISOString();
-    const appFilter = app ? `properties.app_id = '${app}'` : registered.length ? `properties.app_id IN (${registered.map(id => `'${id}'`).join(',')})` : '1 = 0';
+    if (!registered.length) {
+      const empty: DataResponse = { events: [], truncated: false, cached: false, fetchedAt: to, from, to };
+      return Response.json(empty, { headers: { 'Cache-Control': 'private, no-store' } });
+    }
+    await reserveWorkspaceRequest(owner, 'analytics');
+    const appFilter = app ? `properties.app_id = '${app}'` : `properties.app_id IN (${registered.map(id => `'${id}'`).join(',')})`;
     const query = `SELECT uuid, event, distinct_id, timestamp, properties, person_id FROM events WHERE timestamp >= toDateTime('${from.slice(0, 19).replace('T', ' ')}') AND properties.environment = 'production' AND ${appFilter} ORDER BY timestamp DESC LIMIT 50000`;
     const result = await fetch(`https://${settings.region}.posthog.com/api/projects/${settings.projectId}/query/`, { method: 'POST', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: { kind: 'HogQLQuery', query }, name: 'Tallyara workspace analytics' }), signal: AbortSignal.timeout(25000) });
     if (!result.ok) { if ([401, 403].includes(result.status)) throw new HttpError(502, 'PostHog access was denied. Check your project ID, region, and read-key permissions.'); if (result.status === 429) throw new HttpError(429, 'PostHog is rate limiting requests. Wait a moment and refresh.'); throw new HttpError(502, 'PostHog could not run this query. Try again shortly.'); }
@@ -39,7 +44,14 @@ export async function GET(request: Request) {
     const payload: DataResponse = { events, truncated: body.results.length >= 50000, cached: false, fetchedAt: new Date().toISOString(), from, to };
     const serialized = JSON.stringify(payload);
     // Keep cached payloads small; large datasets still return normally.
-    if (new TextEncoder().encode(serialized).byteLength < 1000000) await getDb().insert(queryCache).values({ key, payload: serialized, expiresAt: Date.now() + 120000 }).onConflictDoUpdate({ target: queryCache.key, set: { payload: serialized, expiresAt: Date.now() + 120000 } });
+    if (new TextEncoder().encode(serialized).byteLength < 1000000) {
+      const now = Date.now();
+      const record = { payload: serialized, expiresAt: now + 120_000 };
+      const db = getDb();
+      await db.delete(queryCache).where(lte(queryCache.expiresAt, now));
+      await db.insert(queryCache).values({ key, ...record })
+        .onConflictDoUpdate({ target: queryCache.key, set: record });
+    }
     return Response.json(payload, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) { return responseError(error); }
 }
