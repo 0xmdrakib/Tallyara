@@ -65,9 +65,3 @@ Wallet address is the only explicit end-user analytics identifier. Sensitive pro
 - Vercel
 - PostHog JavaScript SDK
 - Recharts and Lucide icons
-
----
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
