@@ -23,7 +23,7 @@ const views = [
   ['Acquisition', 'Acquisition'], ['Integration guide', 'Integration guide'], ['Settings', 'Settings'],
 ];
 
-async function checkViewport(page, label) {
+async function checkViewport(page, width, label) {
   const size = await page.evaluate(() => {
     const viewport = document.documentElement.clientWidth;
     return {
@@ -36,11 +36,12 @@ async function checkViewport(page, label) {
       }).slice(0, 8).map((element) => element.className?.baseVal || element.className || element.tagName),
     };
   });
+  assert.equal(size.viewport, width, label + ' did not use the device viewport');
   assert.ok(size.width <= size.viewport + 1, label + ' has page overflow: ' + JSON.stringify(size));
 }
 
 async function capture(page, width, label) {
-  await checkViewport(page, width + 'px ' + label);
+  await checkViewport(page, width, width + 'px ' + label);
   await page.screenshot({ path: snapshots + '/' + width + '-' + label + '.png', animations: 'disabled' });
 }
 
@@ -59,6 +60,8 @@ try {
 
     await page.goto(base + '/sign-in');
     await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
+    assert.match(await page.locator('.signin-brand .brand-mark').evaluate((element) => getComputedStyle(element).backgroundImage), /tallyara-mark\.svg/);
+    assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/tallyara-mark.svg');
     await capture(page, width, 'sign-in');
 
     await context.addCookies([{ name: 'next-auth.session-token', value: ownerCookie, url: base }]);
@@ -80,7 +83,7 @@ try {
     await brand.waitFor();
     assert.equal(await brand.locator('.brand-mark').count(), 1);
     assert.equal(await brand.locator(':scope > span').count(), 2);
-    assert.match(await brand.locator('.brand-mark').evaluate((element) => getComputedStyle(element).backgroundImage), /tallyara-mark\.png/);
+    assert.match(await brand.locator('.brand-mark').evaluate((element) => getComputedStyle(element).backgroundImage), /tallyara-mark\.svg/);
     await press(page, page.locator('.workspace-trigger'), touch);
     await page.getByRole('group', { name: 'Workspace actions' }).waitFor();
     await capture(page, width, 'workspace-menu');
@@ -111,6 +114,11 @@ try {
     await press(page, plain, touch);
     assert.match(await page.locator('pre').nth(1).textContent(), /Tallyara\.createTallyara/);
     await capture(page, width, 'integration-code');
+    if (!touch) {
+      await page.getByRole('button', { name: 'Workspace connection status' }).click();
+      await page.getByRole('button', { name: 'Sign out' }).click();
+      await page.getByText('Sign in to manage your apps and view private analytics.', { exact: true }).waitFor();
+    }
     assert.deepEqual(errors, []);
     await context.close();
     console.log('Verified production UI at ' + width + 'px.');

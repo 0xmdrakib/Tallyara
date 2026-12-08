@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./polish.css";
 
@@ -11,6 +11,8 @@ const socialImage = {
   height: 909,
   alt: "Tallyara. Analytics for builders on Base. Wallets, transactions, and product insights.",
 };
+
+export const viewport: Viewport = { themeColor: "#244e40" };
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
@@ -39,8 +41,11 @@ export const metadata: Metadata = {
     images: [{ url: socialImage.url, alt: socialImage.alt }],
   },
   icons: {
-    icon: [{ url: "/tallyara-mark.png", type: "image/png", sizes: "192x192" }],
-    apple: "/tallyara-mark.png",
+    icon: [
+      { url: "/tallyara-mark.png", type: "image/png", sizes: "180x180" },
+      { url: "/tallyara-mark.svg", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: [{ url: "/tallyara-mark.png", type: "image/png", sizes: "180x180" }],
   },
 };
 
@@ -51,7 +56,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <head><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="theme-color" content="#244e40" /></head>
       <body className="antialiased">{children}</body>
     </html>
   );

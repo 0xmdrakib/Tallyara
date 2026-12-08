@@ -17,6 +17,17 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      DATABASE_URL: ''
+      POSTHOG_PROJECT_ID: ''
+      POSTHOG_PUBLIC_KEY: ''
+      POSTHOG_REGION: ''
+      POSTHOG_PERSONAL_API_KEY: ''
+      NEXTAUTH_URL: ''
+      NEXTAUTH_SECRET: ''
+      GOOGLE_CLIENT_ID: ''
+      GOOGLE_CLIENT_SECRET: ''
+      TALLYARA_OWNER_EMAIL: ''
     services:
       postgres:
         image: postgres:17-alpine

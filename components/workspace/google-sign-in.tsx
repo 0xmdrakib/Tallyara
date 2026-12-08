@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
 
 export function GoogleSignIn() {
   const [busy, setBusy] = useState(false);
@@ -16,6 +15,7 @@ export function GoogleSignIn() {
           setBusy(true);
           setError(false);
           try {
+            const { signIn } = await import("next-auth/react");
             await signIn("google", { callbackUrl: "/" });
           } catch {
             setError(true);

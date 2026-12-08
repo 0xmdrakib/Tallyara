@@ -227,6 +227,17 @@ td { font-size:12px; padding:16px 20px; color:#536a58; }
 @media(max-width:650px) {
   main { padding:22px 17px 0; }
   .topbar { padding:0 17px; }
+  .filterbar { flex-wrap:wrap; gap:4px 10px; }
+  .filterbar > div:first-child {
+    flex:1 1 218px;
+    min-width:0;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);
+  }
+  .filterbar > div:last-child { margin-left:auto; }
+  .filter-select { min-width:0; }
+  .filter-select select { width:100%; max-width:100%; min-height:36px; font-size:11px; }
+  .filterbar .icon-button { width:32px; height:32px; }
   .page-heading h1 { font-size:27px; }
   .heading-actions .button { font-size:11px; min-height:38px; }
   .page-heading p { font-size:12px; }

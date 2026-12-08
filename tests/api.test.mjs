@@ -11,10 +11,21 @@ const forgedIdentity = { 'oai-authenticated-user-id': 'forged-owner', 'oai-authe
 test('an unconfigured workspace returns empty data without reading private configuration', async () => {
   const response = await call('/api/config'); const data = await response.json();
   assert.equal(response.status, 200); assert.equal(data.authenticated, false);
+  assert.equal(data.signInAvailable, false); assert.equal(data.storageReady, false);
   assert.deepEqual(data.apps, []); assert.equal(data.connection.configured, false);
   assert.equal(data.connection.hasReadKey, false); assert.equal(data.connection.projectId, '');
   assert.match(response.headers.get('cache-control'), /no-store/);
 });
+test('the homepage and sign-in render with blank Google configuration', async () => {
+  const homepage = await call('/');
+  assert.equal(homepage.status, 200);
+  assert.match(await homepage.text(), /<title>Tallyara<\/title>/);
+  const signIn = await call('/sign-in');
+  assert.equal(signIn.status, 200);
+  assert.match(await signIn.text(), /Google sign-in is not configured yet/);
+  assert.equal((await call('/api/auth/providers')).status, 503);
+});
+
 test('client-supplied platform identity headers never authenticate a visitor', async () => {
   const response = await call('/api/config', 'GET', undefined, forgedIdentity);
   assert.equal((await response.json()).authenticated, false);
