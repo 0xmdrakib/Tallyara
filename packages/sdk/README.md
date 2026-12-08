@@ -1,18 +1,18 @@
-# Orbit Analytics SDK
+# Tallyara SDK
 
 Typed PostHog analytics for applications built by Base builders. Install the downloaded archive:
 
 ```sh
-npm install ./orbit-analytics-sdk-1.0.0.tgz
+npm install ./tallyara-sdk-1.0.0.tgz
 ```
 
 The package is delivered locally, not published to npm. For plain JavaScript, copy
-the standalone `orbit.js` bundle to your own app's public directory.
+the standalone `tallyara.js` bundle to your own app's public directory.
 
 ```ts
-import { createOrbit } from '@orbit-analytics/sdk';
-export const analytics = createOrbit({
-  appId: 'my-app',
+import { createTallyara } from '@tallyara/sdk';
+export const analytics = createTallyara({
+  appId: process.env.NEXT_PUBLIC_TALLYARA_APP_ID || 'my-app',
   projectKey: process.env.NEXT_PUBLIC_POSTHOG_KEY,
   apiHost: process.env.NEXT_PUBLIC_POSTHOG_HOST,
   chainId: 8453,
@@ -21,15 +21,15 @@ export const analytics = createOrbit({
 ```
 
 Initialize once at browser startup. SSR and missing keys are safe no-ops. In Vite,
-use `import.meta.env.VITE_POSTHOG_KEY` and `import.meta.env.VITE_POSTHOG_HOST`.
+use `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`, and optionally `VITE_TALLYARA_APP_ID` through `import.meta.env`.
 
 ## Wallet lifecycle
 
 ```tsx
 import { useAccount } from 'wagmi';
-import { useOrbitWallet } from '@orbit-analytics/sdk/react';
+import { useTallyaraWallet } from '@tallyara/sdk/react';
 export function WalletAnalytics() {
-  useOrbitWallet(analytics, useAccount());
+  useTallyaraWallet(analytics, useAccount());
   return null;
 }
 ```
@@ -78,7 +78,7 @@ the only explicit user identity. Anonymous events use SDK-generated anonymous ID
 Set `requireConsent: true` to wait for `analytics.optIn()`; `analytics.optOut()` stops
 tracking. If IP retention is unwanted, configure PostHog's Discard IP data setting.
 
-Continue appending Builder Codes with your app's transaction library. Orbit does
+Continue appending Builder Codes with your app's transaction library. Tallyara does
 not modify, send, sign or request a transaction, and never needs a private wallet key.
 
 ## License

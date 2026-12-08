@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Code2, Globe2, Layers, Loader2, ShieldCheck } from 'lucide-react';
-import type { AppCategory, OrbitApp } from '@/lib/types';
+import type { AppCategory, TrackedApp } from '@/lib/types';
 import { appIdPattern, networkName, networks, normalizeAppDomain, suggestAppId } from '@/lib/app-config';
 import { AppIcon, Badge, CopyButton, Modal, api, type Workspace } from './ui';
 
@@ -10,7 +10,7 @@ const palette = [
   ['#5f91ad', 'Sky'], ['#ae6c7d', 'Rose'], ['#7a8860', 'Olive'],
 ];
 
-export function AppForm({ w, app, onClose }: { w: Workspace; app?: OrbitApp; onClose: () => void }) {
+export function AppForm({ w, app, onClose }: { w: Workspace; app?: TrackedApp; onClose: () => void }) {
   const [form, setForm] = useState({ id: app?.id ?? '', name: app?.name ?? '', domain: app?.domain ?? '', category: app?.category ?? 'Other' as AppCategory, color: app?.color ?? palette[0][0], chainId: app?.chainId ?? 8453, description: app?.description ?? '', builderCode: app?.builderCode ?? '', archived: app?.archived ?? false });
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [customId, setCustomId] = useState(Boolean(app));
@@ -18,12 +18,12 @@ export function AppForm({ w, app, onClose }: { w: Workspace; app?: OrbitApp; onC
   const [step, setStep] = useState<'details' | 'review' | 'success'>('details');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
-  const [created, setCreated] = useState<OrbitApp | null>(null);
+  const [created, setCreated] = useState<TrackedApp | null>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (step !== 'details') stepHeading.current?.focus(); }, [step]);
   const id = app?.id ?? (customId ? form.id : suggestAppId(form.name, form.domain, w.apps.map(a => a.id)));
   let domain = ''; try { domain = normalizeAppDomain(form.domain); } catch { /* Inline validation appears on continue. */ }
-  const preview: OrbitApp = { ...form, name: form.name.trim(), id, domain, createdAt: app?.createdAt ?? '' };
+  const preview: TrackedApp = { ...form, name: form.name.trim(), id, domain, createdAt: app?.createdAt ?? '' };
   const update = <K extends keyof typeof form>(key: K, value: typeof form[K]) => { setForm(f => ({ ...f, [key]: value })); setErrors(e => ({ ...e, [key]: '' })); setError(''); };
   const validate = () => {
     const issues: Record<string, string> = {};
@@ -82,7 +82,7 @@ export function AppForm({ w, app, onClose }: { w: Workspace; app?: OrbitApp; onC
           </div></div>
         <div className="modal-footer connect-footer"><span><ShieldCheck size={14} />Private to your workspace</span><button type="button" className="button secondary" disabled={busy} onClick={() => step === 'review' ? setStep('details') : onClose()}>{step === 'review' ? <><ArrowLeft size={14} />Back</> : 'Cancel'}</button><button className="button primary" type="submit" disabled={busy}>{busy ? <><Loader2 size={15} className="spin" />Saving application…</> : step === 'details' ? <>Review application<ArrowRight size={15} /></> : app ? <>Save changes<Check size={15} /></> : <>Add application<ArrowRight size={15} /></>}</button></div>
       </> : <>
-        <div className="connect-success"><span className="success-emblem"><CheckCircle2 size={32} strokeWidth={1.6} /></span><Badge tone="green">APPLICATION ADDED</Badge><h3 ref={stepHeading} tabIndex={-1}>{created?.name} is in your orbit.</h3><p>Your app is registered. Add the SDK and connect PostHog to start seeing real activity.</p><div className="success-app-id"><span>YOUR TRACKING ID</span><code>{created?.id}</code><CopyButton value={created?.id ?? ''} label="Copy ID" /></div><div className="success-next-steps"><div><b>1</b><span><strong>Open your integration guide</strong><small>Code tailored to your application.</small></span></div><div><b>2</b><span><strong>Configure PostHog and add the SDK</strong><small>One setup for all your apps.</small></span></div><div><b>3</b><span><strong>Watch your first events arrive</strong><small>Verify in PostHog, then refresh Orbit.</small></span></div></div>{error && <div className="form-error" role="alert">{error}</div>}</div>
+        <div className="connect-success"><span className="success-emblem"><CheckCircle2 size={32} strokeWidth={1.6} /></span><Badge tone="green">APPLICATION ADDED</Badge><h3 ref={stepHeading} tabIndex={-1}>{created?.name} is connected.</h3><p>Your app is registered. Add the SDK and connect PostHog to start seeing real activity.</p><div className="success-app-id"><span>YOUR TRACKING ID</span><code>{created?.id}</code><CopyButton value={created?.id ?? ''} label="Copy ID" /></div><div className="success-next-steps"><div><b>1</b><span><strong>Open your integration guide</strong><small>Code tailored to your application.</small></span></div><div><b>2</b><span><strong>Configure PostHog and add the SDK</strong><small>One setup for all your apps.</small></span></div><div><b>3</b><span><strong>Watch your first events arrive</strong><small>Verify in PostHog, then refresh Tallyara.</small></span></div></div>{error && <div className="form-error" role="alert">{error}</div>}</div>
         <div className="modal-footer"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Done for now</button><button type="button" className="button primary" disabled={busy} onClick={() => void openGuide()}>{busy ? <Loader2 size={15} className="spin" /> : <Code2 size={15} />}Open integration guide<ArrowRight size={15} /></button></div>
       </>}
     </form>

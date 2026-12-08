@@ -107,10 +107,6 @@ td { font-size:12px; padding:16px 20px; color:#536a58; }
 .launch-heading .eyebrow { color:#b7cdb7; }
 .launch-heading h2 { font-family:Manrope,sans-serif; font-size:25px; letter-spacing:-.85px; color:#f5f8ef; margin:8px 0; position:relative; z-index:1; }
 .launch-heading p { color:#c2d1bd; font-size:12px; max-width:580px; line-height:1.8; position:relative; z-index:1; }
-.launch-decoration { position:absolute; right:55px; top:13px; width:155px; height:155px; border:1px solid #adca9b26; border-radius:50%; display:grid; place-items:center; }
-.launch-decoration:before,.launch-decoration:after { content:''; position:absolute; inset:-23px; border:1px solid #adca9b16; border-radius:50%; }
-.launch-decoration:after { inset:-48px; }
-.launch-decoration .orbit-mark { transform:scale(3.5) rotate(-25deg); color:#c3d3b0; opacity:.18; }
 .launch-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); background:white; }
 .launch-step { position:relative; padding:24px 25px 20px; text-align:left; display:flex; flex-direction:column; align-items:flex-start; gap:10px; transition:background .2s; }
 .launch-step+.launch-step { border-left:1px solid #e7ede1; }
@@ -227,7 +223,6 @@ td { font-size:12px; padding:16px 20px; color:#536a58; }
   .overview-charts { grid-template-columns:minmax(0,1fr) 245px; }
   .launch-step { padding:22px 18px 19px; }
   .launch-step strong { font-size:12px; }
-  .launch-decoration { opacity:.5; right:0; }
 }
 @media(max-width:650px) {
   main { padding:22px 17px 0; }
@@ -273,3 +268,34 @@ td { font-size:12px; padding:16px 20px; color:#536a58; }
   .integration-code .card-head select { max-width:100%; }
   .main-footer { flex-direction:column; align-items:center; gap:12px; }
 }
+
+.signin-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 24px 16px;
+}
+.signin-card {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  width: min(100%, 430px);
+  padding: clamp(22px, 6vw, 38px);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px #203c3210;
+}
+.signin-brand { display: flex; align-items: center; gap: 10px; }
+.signin-card h1 {
+  font-family: Manrope, sans-serif;
+  font-size: clamp(25px, 5vw, 31px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -1px;
+}
+.signin-card p { color: var(--muted); font-size: 14px; }
+.signin-card .signin-action { width: 100%; min-height: 46px; font-size: 14px; }
+.signin-card .signin-status { padding: 11px 13px; background: var(--paper); border-radius: 8px; }
+.signin-card .text-button { min-height: 44px; font-size: 13px; }
+.workspace-notice > a { flex: none; min-height: 44px; }

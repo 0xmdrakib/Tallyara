@@ -1,5 +1,5 @@
 {
-  "name": "orbit-analytics",
+  "name": "tallyara",
   "version": "1.0.0",
   "private": true,
   "engines": {
@@ -10,23 +10,26 @@
     "build": "node scripts/build-sdk.mjs && next build --webpack",
     "sdk:build": "node scripts/build-sdk.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/analytics.test.ts tests/sdk.test.ts tests/app-config.test.ts",
+    "test": "node --import tsx --test tests/analytics.test.ts tests/sdk.test.ts tests/app-config.test.ts tests/auth.test.ts",
     "test:api": "node --test tests/api.test.mjs",
+    "test:workspace": "node --test tests/private-workspace.test.mjs",
     "start": "next start --hostname 127.0.0.1 --port 5173",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate-db.mjs"
   },
   "dependencies": {
-    "@vercel/functions": "^3.10.1",
+    "@vercel/functions": "3.12.2",
     "drizzle-orm": "0.45.2",
     "lucide-react": "^1.31.0",
-    "next": "16.3.4",
+    "next": "16.5.1",
+    "next-auth": "4.24.15",
     "pg": "^8.23.1",
     "posthog-js": "^1.438.9",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "recharts": "^3.8.0",
-    "zod": "^3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.2.1",
@@ -37,7 +40,8 @@
     "drizzle-kit": "0.31.10",
     "esbuild": "^0.28.0",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.3.4",
+    "eslint-config-next": "16.5.1",
+    "playwright": "1.62.1",
     "tailwindcss": "4.2.1",
     "tsx": "4.22.1",
     "typescript": "5.9.3"
@@ -53,9 +57,9 @@
   "author": "Md. Rakib",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/0xmdrakib/BaseDashboard.git"
+    "url": "git+https://github.com/0xmdrakib/Tallyara.git"
   },
   "bugs": {
-    "url": "https://github.com/0xmdrakib/BaseDashboard/issues"
+    "url": "https://github.com/0xmdrakib/Tallyara/issues"
   }
 }

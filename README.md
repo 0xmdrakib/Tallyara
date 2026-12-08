@@ -1,6 +1,6 @@
-# BaseDashboard
+# Tallyara
 
-BaseDashboard is an analytics dashboard for builders on Base. Understand wallet activity, transactions, and user journeys across the applications you build, all in one workspace.
+Tallyara is an analytics dashboard for builders on Base. Understand wallet activity, transactions, and user journeys across the applications you build, all in one workspace.
 
 Live app: [https://builders.rakibhq.xyz](https://builders.rakibhq.xyz)
 
@@ -8,7 +8,7 @@ Live app: [https://builders.rakibhq.xyz](https://builders.rakibhq.xyz)
 
 ## Overview
 
-BaseDashboard is built for two core flows:
+Tallyara is built for two core flows:
 
 - **Multi-app analytics:** explore activity across your ecosystem or focus on an individual application.
 - **Reusable event tracking:** measure wallet connections, swaps, mints, submissions, and other interactions through a shared PostHog SDK.

@@ -1,5 +1,5 @@
 {
-  "name": "@orbit-analytics/sdk",
+  "name": "@tallyara/sdk",
   "version": "1.0.0",
   "type": "module",
   "description": "PostHog event tracking for applications built by Base builders.",
@@ -36,7 +36,7 @@
   "author": "Md. Rakib",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/0xmdrakib/BaseDashboard.git",
+    "url": "git+https://github.com/0xmdrakib/Tallyara.git",
     "directory": "packages/sdk"
   }
 }

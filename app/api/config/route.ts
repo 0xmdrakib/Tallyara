@@ -1,12 +1,36 @@
-import { getCurrentUser } from '@/lib/auth';
+import { getAuthConfig, getCurrentUser } from '@/lib/auth';
+import { hasDatabaseConfig } from '@/db';
 import { getApps, getSettings, runtimeValue, responseError } from '@/lib/server';
-import { defaultSettings } from '@/lib/types';
+import { defaultSettings, type ConfigResponse } from '@/lib/types';
+
+const headers = { 'Cache-Control': 'private, no-store' };
+const disconnected = {
+  configured: false, hasReadKey: false, hasPublicKey: false, region: 'us', projectId: '',
+} as const;
+
 export async function GET() {
   try {
+    const auth = getAuthConfig();
     const user = await getCurrentUser();
-    if (!user) return Response.json({ apps: [], settings: defaultSettings, connection: { configured: false, hasReadKey: false, hasPublicKey: false, region: 'us', projectId: '' }, authenticated: false }, { headers: { 'Cache-Control': 'no-store' } });
+    const storageReady = !!user && hasDatabaseConfig();
+    const status = { authenticated: !!user, signInAvailable: !!auth, storageReady };
+
+    if (!user || !storageReady) {
+      return Response.json({
+        ...status, apps: [], settings: defaultSettings, connection: disconnected,
+      } satisfies ConfigResponse, { headers });
+    }
+
     const [apps, settings] = await Promise.all([getApps(user.userId), getSettings(user.userId)]);
     const hasReadKey = Boolean(runtimeValue('POSTHOG_PERSONAL_API_KEY'));
-    return Response.json({ apps, settings, connection: { configured: hasReadKey && Boolean(settings.projectId), hasReadKey, hasPublicKey: Boolean(settings.publicKey), region: settings.region, projectId: settings.projectId }, authenticated: true }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch (error) { return responseError(error); }
+    return Response.json({
+      ...status, apps, settings,
+      connection: {
+        configured: hasReadKey && /^\d{1,20}$/.test(settings.projectId),
+        hasReadKey, hasPublicKey: Boolean(settings.publicKey), region: settings.region, projectId: settings.projectId,
+      },
+    } satisfies ConfigResponse, { headers });
+  } catch (error) {
+    return responseError(error);
+  }
 }

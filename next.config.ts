@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async redirects() {
+    return [{
+      source: "/social/base-dashboard-v1.png",
+      destination: "/social/tallyara-v1.png",
+      permanent: true,
+    }];
+  },
 };
 
 export default nextConfig;

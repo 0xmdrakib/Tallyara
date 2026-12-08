@@ -1,4 +1,4 @@
-import { walletPattern, type OrbitEvent } from './types';
+import { walletPattern, type AnalyticsEvent } from './types';
 export const dayMs = 86400000;
 export function periodBounds(days: number, now = new Date()) {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
@@ -9,19 +9,19 @@ export const number = (n: number) => new Intl.NumberFormat('en-US').format(n);
 export const compact = (n: number) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 export const percent = (n: number) => `${n.toFixed(1)}%`;
 export const shortAddress = (s: string) => s.length > 18 ? `${s.slice(0, 6)}…${s.slice(-4)}` : s;
-export const isWallet = (e: OrbitEvent) => walletPattern.test(e.distinctId);
-export const identity = (e: OrbitEvent) => e.personId && e.personId !== '00000000-0000-0000-0000-000000000000' ? e.personId : e.distinctId.toLowerCase();
-export function selectEvents(events: OrbitEvent[], appId: string, from: Date, to = new Date()) {
+export const isWallet = (e: AnalyticsEvent) => walletPattern.test(e.distinctId);
+export const identity = (e: AnalyticsEvent) => e.personId && e.personId !== '00000000-0000-0000-0000-000000000000' ? e.personId : e.distinctId.toLowerCase();
+export function selectEvents(events: AnalyticsEvent[], appId: string, from: Date, to = new Date()) {
   return events.filter(e => (!appId || e.appId === appId) && Date.parse(e.timestamp) >= from.getTime() && Date.parse(e.timestamp) <= to.getTime());
 }
-export function metrics(events: OrbitEvent[]) {
+export function metrics(events: AnalyticsEvent[]) {
   const wallets = new Set(events.filter(isWallet).map(e => e.distinctId.toLowerCase())).size;
   const submitted = events.filter(e => e.event === 'tx_submitted').length;
   const confirmed = events.filter(e => e.event === 'tx_confirmed').length;
   const failed = events.filter(e => e.event === 'tx_failed').length;
   return { wallets, events: events.length, submitted, confirmed, failed, success: confirmed + failed ? confirmed / (confirmed + failed) * 100 : 0, connections: events.filter(e => e.event === 'wallet_connected').length };
 }
-export function trend(events: OrbitEvent[], days: number, now = new Date()) {
+export function trend(events: AnalyticsEvent[], days: number, now = new Date()) {
   const map = new Map<string, { date: string; wallets: Set<string>; transactions: number; failed: number; events: number }>();
   for (let i = days - 1; i >= 0; i--) { const d = new Date(now); d.setUTCDate(d.getUTCDate() - i); const date = d.toISOString().slice(0, 10); map.set(date, { date, wallets: new Set(), transactions: 0, failed: 0, events: 0 }); }
   for (const e of events) { const d = map.get(e.timestamp.slice(0, 10)); if (!d) continue; d.events++; if (isWallet(e)) d.wallets.add(e.distinctId.toLowerCase()); if (e.event === 'tx_confirmed') d.transactions++; if (e.event === 'tx_failed') d.failed++; }
@@ -29,8 +29,8 @@ export function trend(events: OrbitEvent[], days: number, now = new Date()) {
 }
 export function delta(current: number, previous: number) { return previous ? (current - previous) / previous * 100 : current ? null : 0; }
 // Ordered, same-app, same-identity funnel. Repeated starts are allowed within the conversion window.
-export function funnel(events: OrbitEvent[], steps: string[], windowHours = 24) {
-  const identities = new Map<string, OrbitEvent[]>();
+export function funnel(events: AnalyticsEvent[], steps: string[], windowHours = 24) {
+  const identities = new Map<string, AnalyticsEvent[]>();
   for (const e of events) { const key = `${e.appId}:${identity(e)}`; const rows = identities.get(key) ?? []; rows.push(e); identities.set(key, rows); }
   const counts = steps.map(() => 0);
   for (const rows of identities.values()) {
@@ -51,7 +51,7 @@ export function funnel(events: OrbitEvent[], steps: string[], windowHours = 24) 
   }
   return steps.map((event, i) => ({ event, count: counts[i], conversion: counts[0] ? counts[i] / counts[0] * 100 : 0, dropoff: i ? counts[i - 1] - counts[i] : 0 }));
 }
-export function retention(events: OrbitEvent[], now = new Date()) {
+export function retention(events: AnalyticsEvent[], now = new Date()) {
   const identities = new Map<string, Set<number>>();
   const known = new Set(events.filter(isWallet).map(e => `${e.appId}:${identity(e)}`));
   for (const e of events) { const key = `${e.appId}:${identity(e)}`; if (!known.has(key)) continue; const set = identities.get(key) ?? new Set<number>(); set.add(Math.floor(Date.parse(e.timestamp) / dayMs)); identities.set(key, set); }
@@ -60,7 +60,7 @@ export function retention(events: OrbitEvent[], now = new Date()) {
   const today = Math.floor(now.getTime() / dayMs);
   return [...cohorts].sort(([a], [b]) => b - a).slice(0, 8).map(([week, users]) => { const counts = [1, 3, 7, 14, 30].map(day => { const eligible = users.filter(u => u.first + day < today); return { eligible: eligible.length, returned: eligible.filter(u => u.days.has(u.first + day)).length }; }); return { week: new Date(week * dayMs).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }), size: users.length, counts, cells: counts.map(c => c.eligible ? c.returned / c.eligible * 100 : null) }; });
 }
-export function transactions(events: OrbitEvent[]) {
+export function transactions(events: AnalyticsEvent[]) {
   const map = new Map<string, { id: string; appId: string; wallet: string; action: string; hash: string; chainId: number; timestamp: string; status: 'confirmed' | 'failed' | 'pending'; error: string }>();
   for (const e of [...events].sort((a, b) => a.timestamp.localeCompare(b.timestamp))) {
     if (!['tx_submitted', 'tx_confirmed', 'tx_failed'].includes(e.event)) continue;
@@ -71,7 +71,7 @@ export function transactions(events: OrbitEvent[]) {
   }
   return [...map.values()].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 }
-export function acquisition(events: OrbitEvent[]) {
+export function acquisition(events: AnalyticsEvent[]) {
   const rows = new Map<string, { source: string; visitors: Set<string>; wallets: Set<string>; converted: Set<string> }>();
   const first = new Map<string, string>();
   for (const e of [...events].sort((a, b) => a.timestamp.localeCompare(b.timestamp))) {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { acquisition, funnel, metrics, periodBounds, retention, selectEvents, toCsv, transactions, trend } from '../lib/analytics';
-import type { OrbitEvent } from '../lib/types';
+import type { AnalyticsEvent } from '../lib/types';
 import { readPostHogJson } from '../lib/posthog-response';
 const address = '0x' + 'a'.repeat(40);
 const hash = '0x' + 'b'.repeat(64);
@@ -14,7 +14,7 @@ test('calendar date ranges include exactly the displayed UTC days and do not ove
   assert.equal(selectEvents(rows, '', bounds.start, bounds.end).length, 1);
   assert.equal(selectEvents(rows, '', bounds.previousStart, bounds.previousEnd).length, 1);
 });
-function event(name: string, time = '2026-01-01T12:00:00Z', appId = 'app-a', distinctId = address, properties: OrbitEvent['properties'] = {}): OrbitEvent { return { id: `${name}-${time}-${appId}`, event: name, appId, distinctId, timestamp: time, properties }; }
+function event(name: string, time = '2026-01-01T12:00:00Z', appId = 'app-a', distinctId = address, properties: AnalyticsEvent['properties'] = {}): AnalyticsEvent { return { id: `${name}-${time}-${appId}`, event: name, appId, distinctId, timestamp: time, properties }; }
 test('active wallets are case-normalized and exclude anonymous visitors', () => { assert.equal(metrics([event('app_opened'), event('wallet_connected', undefined, undefined, address.toUpperCase().replace('0X', '0x')), event('app_opened', undefined, undefined, 'anonymous')]).wallets, 1); });
 test('success rate excludes unresolved submissions', () => { const m = metrics([event('tx_submitted'), event('tx_confirmed'), event('tx_failed'), event('tx_submitted')]); assert.equal(m.success, 50); assert.equal(m.submitted, 2); });
 test('date and app filters apply together', () => { assert.equal(selectEvents([event('app_opened'), event('app_opened', undefined, 'app-b'), event('app_opened', '2025-12-01T12:00:00Z')], 'app-a', new Date('2026-01-01')).length, 1); });

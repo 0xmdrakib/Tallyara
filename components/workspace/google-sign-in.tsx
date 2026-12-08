@@ -1,0 +1,31 @@
+'use client';
+
+import { useState } from "react";
+import { signIn } from "next-auth/react";
+
+export function GoogleSignIn() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  return (
+    <>
+      <button
+        className="button secondary signin-action"
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(false);
+          try {
+            await signIn("google", { callbackUrl: "/" });
+          } catch {
+            setError(true);
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? "Connecting to Google…" : "Continue with Google"}
+      </button>
+      {error && <p className="form-error" role="alert">Could not reach Google sign-in. Please try again.</p>}
+    </>
+  );
+}

@@ -1,19 +1,19 @@
 import { PostHog } from 'posthog-js';
 import { cleanProperties, forbiddenKey, safeError } from './privacy';
-export type OrbitOptions = { appId: string; projectKey?: string; apiHost?: string; environment?: 'production' | 'development' | 'staging'; chainId?: number; allowedProperties?: string[]; requireConsent?: boolean };
+export type TallyaraOptions = { appId: string; projectKey?: string; apiHost?: string; environment?: 'production' | 'development' | 'staging'; chainId?: number; allowedProperties?: string[]; requireConsent?: boolean };
 export type Receipt = { status: 'success' | 'reverted'; transactionHash?: `0x${string}` };
-export type OrbitTracker = ReturnType<typeof makeTracker>;
-const instances = new Map<string, OrbitTracker>();
+export type TallyaraTracker = ReturnType<typeof makeTracker>;
+const instances = new Map<string, TallyaraTracker>();
 const metadata = ['action', 'tx_hash', 'chain_id', 'connector', 'utm_source', 'utm_medium', 'utm_campaign', 'referrer', 'form_id', 'outcome', 'target', 'route', 'error_message', 'interaction_type', 'original_tx_hash'];
 const walletRegex = /^0x[a-fA-F0-9]{40}$/;
 const hashRegex = /^0x[a-fA-F0-9]{64}$/;
 /** Initialize once at browser startup. SSR and missing project keys are safe no-ops. */
-export function createOrbit(options: OrbitOptions): OrbitTracker {
+export function createTallyara(options: TallyaraOptions): TallyaraTracker {
   if (typeof window === 'undefined' || !options.projectKey) return makeTracker(null, options);
   const existing = instances.get(options.appId); if (existing) return existing;
-  if (!/^[a-z][a-z0-9-]{1,47}$/.test(options.appId)) throw new Error('Orbit appId must be a lowercase slug.');
+  if (!/^[a-z][a-z0-9-]{1,47}$/.test(options.appId)) throw new Error('Tallyara appId must be a lowercase slug.');
   const host = options.apiHost || 'https://us.i.posthog.com'; const parsedHost = new URL(host);
-  if (parsedHost.protocol !== 'https:' && parsedHost.hostname !== 'localhost') throw new Error('Orbit requires an HTTPS analytics host.');
+  if (parsedHost.protocol !== 'https:' && parsedHost.hostname !== 'localhost') throw new Error('Tallyara requires an HTTPS analytics host.');
   const client = new PostHog();
   const allowed = new Set([...metadata, ...(options.allowedProperties ?? []).filter(k => !forbiddenKey.test(k))]);
   client.init(options.projectKey, {
@@ -22,6 +22,7 @@ export function createOrbit(options: OrbitOptions): OrbitTracker {
     capture_dead_clicks: false, capture_performance: false, capture_exceptions: false,
     advanced_disable_feature_flags: true, disable_surveys: true,
     person_profiles: 'identified_only', respect_dnt: true,
+    // Keep the existing key so upgrading preserves browser identity and consent.
     cross_subdomain_cookie: false, persistence_name: `orbit_${options.appId}`,
     opt_out_capturing_by_default: options.requireConsent ?? false,
     before_send: (event) => {
@@ -43,7 +44,14 @@ export function createOrbit(options: OrbitOptions): OrbitTracker {
   const tracker = makeTracker(client, options); instances.set(options.appId, tracker);
   tracker.appOpened(); return tracker;
 }
-function makeTracker(client: PostHog | null, options: OrbitOptions) {
+/** @deprecated Use createTallyara. */
+export const createOrbit = createTallyara;
+/** @deprecated Use TallyaraOptions. */
+export type OrbitOptions = TallyaraOptions;
+/** @deprecated Use TallyaraTracker. */
+export type OrbitTracker = TallyaraTracker;
+
+function makeTracker(client: PostHog | null, options: TallyaraOptions) {
   let wallet: string | null = null; let opened = false;
   const allowed = new Set([...metadata, ...(options.allowedProperties ?? []).filter(k => !forbiddenKey.test(k))]);
   const capture = (event: string, properties: Record<string, unknown> = {}) => {

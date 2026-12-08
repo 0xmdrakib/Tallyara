@@ -1,6 +1,99 @@
-export type WorkspaceUser = { userId: string };
+import { getServerSession, type NextAuthOptions } from "next-auth";
+import Google from "next-auth/providers/google";
 
-/** Authentication will be integrated separately. Never trust client identity headers. */
-export async function getCurrentUser(): Promise<WorkspaceUser | null> {
-  return null;
+const sessionLifetime = 8 * 60 * 60;
+const googleProvider = typeof Google === "function"
+  ? Google
+  : (Google as unknown as { default: typeof Google }).default;
+
+export function getAuthConfig() {
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const secret = process.env.NEXTAUTH_SECRET?.trim();
+  const ownerEmail = process.env.TALLYARA_OWNER_EMAIL?.trim().toLowerCase();
+  const baseUrl = process.env.NEXTAUTH_URL?.trim();
+  if (!clientId || !clientSecret || !secret || secret.length < 32 || !ownerEmail || !baseUrl) return null;
+
+  try {
+    const url = new URL(baseUrl);
+    const localHttp = url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname);
+    if (!(url.protocol === "https:" || localHttp) || url.username || url.password ||
+        url.pathname !== "/" || url.search || url.hash) return null;
+    return { clientId, clientSecret, secret, ownerEmail, url };
+  } catch {
+    return null;
+  }
+}
+
+export function isApprovedGoogleProfile(profile: {
+  sub?: string;
+  email?: string;
+  email_verified?: unknown;
+  hd?: unknown;
+}, ownerEmail: string) {
+  if (!profile.sub || profile.email_verified !== true || profile.email?.toLowerCase() !== ownerEmail) {
+    return false;
+  }
+  const domain = ownerEmail.split("@").at(-1);
+  return domain === "gmail.com" || (typeof profile.hd === "string" && profile.hd.toLowerCase() === domain);
+}
+
+declare module "next-auth" {
+  interface Session {
+    user?: { id: string };
+  }
+}
+
+export function authOptions(config: NonNullable<ReturnType<typeof getAuthConfig>>): NextAuthOptions {
+  return {
+    secret: config.secret,
+    providers: [
+      googleProvider({
+        clientId: config.clientId,
+        clientSecret: config.clientSecret,
+        authorization: { params: { scope: "openid email", prompt: "select_account" } },
+        checks: ["pkce", "state", "nonce"],
+      }),
+    ],
+    pages: { signIn: "/sign-in", error: "/sign-in" },
+    useSecureCookies: config.url.protocol === "https:",
+    session: { strategy: "jwt", maxAge: sessionLifetime },
+    logger: {
+      error(code) { console.error("[tallyara-auth]", code); },
+      warn(code) { console.warn("[tallyara-auth]", code); },
+    },
+    callbacks: {
+      signIn({ account, profile }) {
+        return account?.provider === "google" && !!profile && isApprovedGoogleProfile(profile, config.ownerEmail);
+      },
+      jwt({ token, account, profile }) {
+        if (account?.provider === "google" && profile?.sub) {
+          return {
+            sub: profile.sub,
+            ownerEmail: config.ownerEmail,
+            signedInUntil: Math.floor(Date.now() / 1000) + sessionLifetime,
+          };
+        }
+        return token;
+      },
+      session({ session, token }) {
+        if (token.ownerEmail !== config.ownerEmail || typeof token.sub !== "string" || !token.sub ||
+            typeof token.signedInUntil !== "number" || token.signedInUntil <= Date.now() / 1000) {
+          return { expires: session.expires };
+        }
+        // Only the opaque Google subject is used to scope workspace data.
+        return { expires: session.expires, user: { id: token.sub } };
+      },
+      redirect() {
+        return config.url.origin + "/";
+      },
+    },
+  };
+}
+
+export async function getCurrentUser() {
+  const config = getAuthConfig();
+  if (!config) return null;
+  const session = await getServerSession(authOptions(config));
+  return session?.user?.id ? { userId: "google:" + session.user.id } : null;
 }

@@ -5,8 +5,12 @@ import * as schema from "./schema";
 
 let pool: Pool | undefined;
 
+export function hasDatabaseConfig() {
+  return !!process.env.DATABASE_URL?.trim();
+}
+
 export function getDb() {
-  if (!process.env.DATABASE_URL?.trim()) {
+  if (!hasDatabaseConfig()) {
     throw new Error("Database connection is not configured.");
   }
   if (!pool) {

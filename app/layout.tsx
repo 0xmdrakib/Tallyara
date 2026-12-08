@@ -2,9 +2,19 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./polish.css";
 
+const title = "Tallyara";
+const siteUrl = new URL("https://builders.rakibhq.xyz");
+const socialDescription = "Analytics for builders on Base. Wallets, transactions, and product insights.";
+const socialImage = {
+  url: "/social/tallyara-v1.png",
+  width: 1730,
+  height: 909,
+  alt: "Tallyara. Analytics for builders on Base. Wallets, transactions, and product insights.",
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://builders.rakibhq.xyz"),
-  title: "BaseDashboard",
+  metadataBase: siteUrl,
+  title,
   description: "An analytics dashboard for builders on Base. Understand wallets, transactions, and product activity across your applications.",
   alternates: {
     canonical: "/",
@@ -13,30 +23,24 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "/",
-    siteName: "BaseDashboard",
-    title: "BaseDashboard",
-    description: "Analytics for builders on Base. Wallets, transactions, and product insights.",
+    siteName: title,
+    title,
+    description: socialDescription,
     images: [{
-      url: "/social/base-dashboard-v1.png",
-      secureUrl: "https://builders.rakibhq.xyz/social/base-dashboard-v1.png",
+      ...socialImage,
+      secureUrl: new URL(socialImage.url, siteUrl),
       type: "image/png",
-      width: 1730,
-      height: 909,
-      alt: "BaseDashboard. Analytics for builders on Base. Wallets, transactions, and product insights.",
     }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BaseDashboard",
-    description: "Analytics for builders on Base. Wallets, transactions, and product insights.",
-    images: [{
-      url: "/social/base-dashboard-v1.png",
-      alt: "BaseDashboard. Analytics for builders on Base. Wallets, transactions, and product insights.",
-    }],
+    title,
+    description: socialDescription,
+    images: [{ url: socialImage.url, alt: socialImage.alt }],
   },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: [{ url: "/tallyara-mark.png", type: "image/png", sizes: "192x192" }],
+    apple: "/tallyara-mark.png",
   },
 };
 

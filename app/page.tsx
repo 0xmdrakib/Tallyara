@@ -1,2 +1,2 @@
-import { Dashboard } from '@/components/orbit/dashboard';
+import { Dashboard } from '@/components/workspace/dashboard';
 export default function Home() { return <Dashboard />; }

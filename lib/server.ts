@@ -1,13 +1,18 @@
 import { eq, and } from 'drizzle-orm';
-import { getDb } from '@/db';
+import { getDb, hasDatabaseConfig } from '@/db';
 import { apps, workspaceSettings } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
-import { defaultSettings, type WorkspaceSettings, type OrbitApp } from './types';
+import { defaultSettings, type WorkspaceSettings, type TrackedApp } from './types';
 
-export function runtimeValue(name: string) { return process.env[name] || ''; }
-export async function requireOwner() { const user = await getCurrentUser(); if (!user) throw new HttpError(401, 'Sign-in is not configured yet. Workspace changes are unavailable.'); return user.userId; }
+export function runtimeValue(name: string) { return process.env[name]?.trim() || ''; }
+export async function requireOwner() {
+  const user = await getCurrentUser();
+  if (!user) throw new HttpError(401, 'Sign in to access your private workspace.');
+  if (!hasDatabaseConfig()) throw new HttpError(503, 'Workspace storage has not been configured.');
+  return user.userId;
+}
 export class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
-export function responseError(error: unknown) { if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status }); console.error(JSON.stringify({ event: 'orbit_api_error', type: error instanceof Error ? error.name : 'unknown' })); return Response.json({ error: 'The request could not be completed. Please try again.' }, { status: 500 }); }
+export function responseError(error: unknown) { if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status }); console.error(JSON.stringify({ event: 'tallyara_api_error', type: error instanceof Error ? error.name : 'unknown' })); return Response.json({ error: 'The request could not be completed. Please try again.' }, { status: 500 }); }
 export function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');
   const url = new URL(request.url);
@@ -26,8 +31,8 @@ export async function getSettings(owner: string): Promise<WorkspaceSettings> {
   const [row] = await getDb().select().from(workspaceSettings).where(eq(workspaceSettings.owner, owner)).limit(1);
   return { name: row?.name ?? defaultSettings.name, projectId: row?.projectId || runtimeValue('POSTHOG_PROJECT_ID'), publicKey: row?.publicKey || runtimeValue('POSTHOG_PUBLIC_KEY'), region: (row?.region || runtimeValue('POSTHOG_REGION')) === 'eu' ? 'eu' : 'us', defaultDays: row?.defaultDays ?? 30 };
 }
-export async function getApps(owner: string): Promise<OrbitApp[]> {
+export async function getApps(owner: string): Promise<TrackedApp[]> {
   const rows = await getDb().select().from(apps).where(eq(apps.owner, owner));
-  return rows.map(({ owner: _owner, ...row }) => ({ ...row, category: row.category as OrbitApp['category'] }));
+  return rows.map(({ owner: _owner, ...row }) => ({ ...row, category: row.category as TrackedApp['category'] }));
 }
 export const appWhere = (owner: string, id: string) => and(eq(apps.owner, owner), eq(apps.id, id));

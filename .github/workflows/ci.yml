@@ -17,6 +17,20 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tallyara_test
+          POSTGRES_PASSWORD: tallyara_ci_test_only
+          POSTGRES_DB: tallyara_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tallyara_test -d tallyara_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -34,7 +48,7 @@ jobs:
       - name: Verify local API
         shell: bash
         run: |
-          npm run start > "$RUNNER_TEMP/orbit-preview.log" 2>&1 &
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 5173 > "$RUNNER_TEMP/tallyara-preview.log" 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           for attempt in {1..60}; do
@@ -42,7 +56,42 @@ jobs:
             sleep 1
           done
           if ! curl --fail --silent http://127.0.0.1:5173/api/config > /dev/null; then
-            tail -n 60 "$RUNNER_TEMP/orbit-preview.log"
+            tail -n 60 "$RUNNER_TEMP/tallyara-preview.log"
             exit 1
           fi
           npm run test:api
+
+      - name: Install Chromium for visual verification
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Verify private workspace with PostgreSQL
+        shell: bash
+        env:
+          DATABASE_URL: postgresql://tallyara_test:tallyara_ci_test_only@127.0.0.1:5432/tallyara_test
+          NEXTAUTH_URL: http://127.0.0.1:5174
+          NEXTAUTH_SECRET: temporary-ci-test-only-01234567890
+          GOOGLE_CLIENT_ID: local-test-client
+          GOOGLE_CLIENT_SECRET: local-test-client-secret
+          TALLYARA_OWNER_EMAIL: owner@gmail.com
+          TALLYARA_TEST_URL: http://127.0.0.1:5174
+        run: |
+          npm run db:migrate
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 5174 > "$RUNNER_TEMP/tallyara-workspace.log" 2>&1 &
+          workspace_pid=$!
+          trap 'kill "$workspace_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl --fail --silent "$TALLYARA_TEST_URL/api/config" > /dev/null; then break; fi
+            sleep 1
+          done
+          if ! curl --fail --silent "$TALLYARA_TEST_URL/api/config" > /dev/null; then
+            tail -n 60 "$RUNNER_TEMP/tallyara-workspace.log"
+            exit 1
+          fi
+          npm run test:workspace
+          node tests/responsive.mjs
+      - name: Upload responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: responsive-verification
+          path: outputs/responsive
+          if-no-files-found: ignore
