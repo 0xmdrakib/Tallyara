@@ -1,14 +1,13 @@
 # Tallyara SDK
 
-Typed PostHog analytics for applications built by Base builders.
+Typed PostHog analytics for applications built by Base builders. Install the downloaded archive:
 
 ```sh
-npm install https://tallyara.rakibhq.xyz/sdk/tallyara-sdk-1.0.0.tgz
+npm install ./tallyara-sdk-1.0.0.tgz
 ```
 
-If you already downloaded the archive, run `npm install ./tallyara-sdk-1.0.0.tgz`.
-For plain JavaScript, download [tallyara.js](https://tallyara.rakibhq.xyz/sdk/tallyara.js)
-and copy it to your app's public directory.
+The package is delivered locally, not published to npm. For plain JavaScript, copy
+the standalone `tallyara.js` bundle to your own app's public directory.
 
 ```ts
 import { createTallyara } from '@tallyara/sdk';
