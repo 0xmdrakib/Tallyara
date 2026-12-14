@@ -1,3 +1,4 @@
+import { workspaceUsage } from '@/lib/usage';
 import { getAuthConfig, getCurrentUser } from '@/lib/auth';
 import { hasDatabaseConfig } from '@/db';
 import { getApps, getSettings, runtimeValue, responseError } from '@/lib/server';
@@ -21,10 +22,12 @@ export async function GET() {
       } satisfies ConfigResponse, { headers });
     }
 
-    const [apps, settings] = await Promise.all([getApps(user.userId), getSettings(user.userId)]);
+    const [apps, settings, usage] = await Promise.all([
+      getApps(user.userId), getSettings(user.userId), workspaceUsage(user.userId),
+    ]);
     const hasReadKey = Boolean(runtimeValue('POSTHOG_PERSONAL_API_KEY'));
     return Response.json({
-      ...status, apps, settings,
+      ...status, apps, settings, usage,
       connection: {
         configured: hasReadKey && /^\d{1,20}$/.test(settings.projectId),
         hasReadKey, hasPublicKey: Boolean(settings.publicKey), region: settings.region, projectId: settings.projectId,

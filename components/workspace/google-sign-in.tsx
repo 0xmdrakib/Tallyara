@@ -16,7 +16,7 @@ export function GoogleSignIn() {
           setError(false);
           try {
             const { signIn } = await import("next-auth/react");
-            await signIn("google", { callbackUrl: "/" });
+            await signIn("google", { callbackUrl: "/dashboard" });
           } catch {
             setError(true);
             setBusy(false);

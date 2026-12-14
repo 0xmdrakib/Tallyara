@@ -1,0 +1,183 @@
+body {
+  --ink: #173c32;
+  --muted: #536b62;
+  --paper: #f6f8f5;
+  --border: #dde6df;
+  --teal: #16715b;
+  font-family: 'DM Sans Variable', sans-serif;
+}
+.workspace-shell :is(h1,h2,h3,.brand-name,.stat-value-row strong,.application-metrics strong),
+.signin-screen :is(h1,.brand-name) {font-family: 'DM Sans Variable',sans-serif}
+.signin-screen {
+  background: linear-gradient(#fff9ed 12%,#fff9edab 58%,transparent 92%),url(/valley.webp) center bottom / auto 68% no-repeat, #fff9ed;
+  max-width:none;
+}
+.signin-card {box-shadow:0 12px 60px #0a3b2914; gap:16px; justify-items:center;text-align:center}
+.signin-brand {margin-bottom:14px}
+.signin-card h1 {font-size:26px; font-weight:650}
+.signin-card .signin-action {background:#133f33;color:white;border-color:#133f33}
+.signin-card .signin-action:hover {background:#265a47}
+.workspace-shell .sidebar {padding-top:23px}
+.workspace-shell .brand {padding-bottom:24px}
+.workspace-shell .brand-name,.signin-brand .brand-name {font-size:26px;font-weight:750;letter-spacing:-1.4px}
+.workspace-shell .sidebar nav button,.exit-button {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:43px;
+  border-radius:9px;
+  font-weight:500;
+  font-size:14px;
+  color:#50655a;
+}
+.workspace-shell .sidebar nav button.active {background:#e4f0e9; color:#154936;font-weight:650}
+.workspace-shell .sidebar nav button.active::before {display:none}
+.sidebar-bottom nav {padding-top:12px;border-top:1px solid var(--border)}
+.exit-button {padding:0 13px;width:100%;margin-top:6px}
+.exit-button:hover {background:#fff2ee;color:#993721}
+.workspace-shell .topbar {background:white}
+.workspace-shell .top-avatar {min-width:36px;height:36px;border-radius:50%;color:#fff;background:#1b513e;border:none;outline:0}
+.workspace-shell .top-avatar:focus-visible {outline:3px solid #8abfb2}
+.workspace-shell .page-heading h1 {font-size:clamp(27px,3.2vw,38px);letter-spacing:-.045em;font-weight:620}
+.workspace-shell .page-heading {margin-bottom:22px;align-items:center}
+.workspace-shell .card-head h2 {font-size:17px;letter-spacing:-.03em;color:var(--ink)}
+.workspace-shell .button,.workspace-shell .field,.workspace-shell .filter-select select {font-size:13px}
+.workspace-shell .button.primary {background:#124534; border-color:#124534}
+.workspace-shell .button.primary:hover {background:#24624b}
+.workspace-shell .text-button,.workspace-shell .stat-label,.workspace-shell .card-head p,.workspace-shell .empty-state p {font-size:13px}
+.workspace-shell .stat-label,.workspace-shell .card-head p,.workspace-shell .empty-state p {color:var(--muted)}
+.workspace-shell .stat-foot,.workspace-shell .data-source,.workspace-shell .chart-caption,.workspace-shell .field small {font-size:12px;line-height:1.55}
+.workspace-shell .card {border-radius:16px;box-shadow:0 2px 5px #1c3b2a03}
+.workspace-shell .stat-card {display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.workspace-shell .stat-card :is(.stat-value-row,.stat-foot) {margin:0}
+.workspace-shell .stat-foot {flex-wrap:wrap}
+.workspace-shell .stat-value-row strong {font-size:30px}
+.workspace-shell .main-footer,.workspace-shell .main-footer button {font-size:12px;flex-wrap:wrap}
+.workspace-shell .main-footer strong {font-weight:500}
+.workspace-shell .main-footer>div {flex-wrap:wrap;justify-content:center}
+.workspace-shell .main-shell {display:flex;flex-direction:column;min-height:100svh}
+.workspace-shell #main-content {width:100%;flex:1;display:flex;flex-direction:column;margin-inline:auto}
+.workspace-shell .view-content {flex:1;min-width:0}
+.workspace-shell .connect-layout {grid-template-columns:minmax(0,1fr)}
+.workspace-shell .connect-content {padding:22px 26px}
+.workspace-shell .connect-content>.field {margin-bottom:16px}
+.workspace-shell .field input,.workspace-shell .field select {font-size:14px;min-height:44px}
+.workspace-shell .modal-head h2 {font-size:22px}
+.workspace-shell .modal-head p,.workspace-shell .connect-intro {font-size:13px}
+.workspace-shell .app-advanced summary {min-height:40px;font-size:13px}
+.workspace-shell .tracking-id-preview code {overflow-wrap:anywhere; min-width:0}
+.workspace-shell .connect-review :is(strong,code),.workspace-shell .application-domain,.workspace-shell .application-card h2 {overflow-wrap:anywhere}
+.workspace-shell .application-domain {flex-wrap:wrap}
+.workspace-shell .apps-table .app-name {max-width:180px;overflow-wrap:anywhere;white-space:normal}
+.first-project {
+  border:1px solid #e0e0cb;
+  background:linear-gradient(90deg,#fffaee 10%,#fffaeef2 29%,#fffaee80 52%, transparent 77%), url(/valley.webp) center / cover;
+  border-radius:20px;
+  min-height:clamp(335px,50vh,480px);
+  display:flex;
+  align-items:center;
+  padding:clamp(26px,5vw,70px);
+}
+.first-project>div {max-width:400px}
+.workspace-shell .first-project h2 {font:400 clamp(40px,4vw,58px) /1.04 'Instrument Serif',Georgia,serif;letter-spacing:-.04em;margin:14px 0}
+.first-project p {font-size:16px;line-height:1.6;color:#42594e;margin-bottom:25px;max-width:365px}
+.network-label {display:flex;align-items:center;gap:8px;font-size:15px;letter-spacing:-.02em;font-weight:650}
+.network-label i {width:15px;height:15px;border-radius:3px;background:#0052ff}
+.first-events,.sdk-toolbar {display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding:18px 22px;background:#e8f2ec;border-radius:14px;margin-bottom:22px;font-size:14px}
+.first-events button,.sdk-toolbar .integration-downloads {margin:0 0 0 auto}
+.sdk-toolbar strong {display:flex;align-items:center;gap:10px;font-size:16px}
+.workspace-shell .integration-layout,.workspace-shell .settings-layout,.workspace-shell .app-grid {min-width:0}
+.workspace-shell :is(.integration-layout,.settings-layout,.app-grid)>* {min-width:0}
+.workspace-shell .integration-code select {max-width:100%;width:190px}
+.workspace-shell .integration-code .card-head {flex-wrap:wrap}
+.workspace-shell .code-tabs {flex-wrap:wrap}
+.workspace-shell .code-tabs button {min-height:40px;font-size:12px}
+.workspace-shell .code-block pre,.workspace-shell .code-block code {font-size:12px}
+.usage-body {padding:0 22px 23px;color:var(--muted);font-size:13px}
+.usage-body strong {color:var(--ink);font-size:17px}
+.usage-body progress {display:block;width:100%;height:9px;margin:13px 0 8px;border:0;background:#e3ede6;border-radius:8px;accent-color:#217558}
+.usage-body progress::-webkit-progress-bar {background:#e3ede6;border-radius:8px}
+.usage-body progress::-webkit-progress-value {background:#217558;border-radius:8px}
+.usage-body dl {margin:16px 0;padding:14px 0;border-block:1px solid var(--border)}
+.usage-body dl div {display:flex;justify-content:space-between;line-height:2}
+.usage-body dd {font-weight:650;color:var(--ink)}
+.workspace-shell :is(.mini-stat-grid small,.chart-summary span,.chart-summary .legend,.stat-foot>span:last-child,.donut span,.date-label,.search-field input,.table-toolbar select,.saved-funnel-toolbar label,.saved-funnel-toolbar select,.funnel-step select,.application-metrics small,.application-domain,.env-details,.stat-foot>span,.integration-status-steps>div,.empty-state p,.stack-list,.privacy-card p,.setup-checklist p,.application-card>p,.badge,.integration-code select,.application-footer .text-button,.form-success,.form-error,.filterbar .data-source,.footnote) {
+  font-size:12px;
+  line-height:1.5;
+}
+.workspace-shell .heading-actions {margin-top:0;flex-wrap:wrap}
+.workspace-shell .mini-stat-grid>div {min-width:0}
+.workspace-shell .mini-stat-grid small {color:#435e53}
+.workspace-shell .mini-stat-grid strong {font-family:inherit}
+.workspace-shell .mini-stat-icon {flex:none}
+.workspace-shell .integration-status-steps>div,.workspace-shell .setup-checklist p {color:#546759}
+.workspace-shell .card-head .button {flex-shrink:0}
+.workspace-shell .stat-foot>span:last-child {color:#596d63}
+.workspace-shell .application-metrics {flex-wrap:wrap}
+.workspace-shell .brand {min-height:60px}
+.workspace-shell .application-metrics small {white-space:normal}
+.workspace-shell .table-toolbar input {min-width:0}
+.workspace-shell .application-card>p {overflow-wrap:anywhere}
+.workspace-shell .data-source {white-space:nowrap}
+.workspace-shell .filterbar>div {min-width:0}
+.workspace-shell .filter-select select {max-width:100%}
+.workspace-shell .status-popover {max-width:calc(100vw - 28px)}
+.workspace-shell .segmented button,.workspace-shell .setup-checklist .text-button {font-size:12px}
+.workspace-shell .setup-checklist .text-button {text-align:left}
+.workspace-shell .application-footer .icon-button {width:34px;height:38px}
+.workspace-shell .workspace-menu-action {min-height:42px;font-size:13px}
+.workspace-shell .nav-label {font-size:10px}
+.workspace-shell .integration-code .code-block code {white-space:pre}
+@media (max-width:1150px){
+  .workspace-shell .stat-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .first-project {background:linear-gradient(90deg,#fffaee 0%,#fffaeef0 44%,transparent 100%),url(/valley.webp) center / cover}
+}
+@media(max-width:720px) {
+  .workspace-shell .page-heading {align-items:center;gap:14px;flex-wrap:wrap}
+  .workspace-shell .heading-actions .button.secondary {display:inline-flex}
+  .workspace-shell .heading-actions .button {font-size:13px;min-height:42px}
+  .workspace-shell .mini-stat-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .workspace-shell .mini-stat-grid>div {flex-direction:column;align-items:flex-start;justify-content:space-between;padding:13px 10px;gap:10px}
+  .workspace-shell .mini-stat-grid small {font-size:12px;line-height:1.3;min-height:32px;overflow-wrap:anywhere}
+  .workspace-shell .mini-stat-grid strong {font-size:20px}
+  .workspace-shell .mini-stat-grid>div>span:last-child {width:100%}
+  .workspace-shell .card-head {flex-wrap:wrap;gap:12px}
+  .workspace-shell .card-head>div {min-width:0}
+  .workspace-shell .card-head .segmented {max-width:100%}
+  .workspace-shell .application-footer {flex-wrap:wrap;gap:6px;padding-inline:16px}
+  .workspace-shell .application-top {flex-wrap:wrap;gap:8px}
+  .workspace-shell .integration-app-context strong {overflow-wrap:anywhere}
+  .workspace-shell .section-toolbar .segmented {flex-wrap:wrap}
+  .workspace-shell .sdk-toolbar .integration-downloads {margin:0;display:grid;grid-template-columns:1fr;width:100%}
+  .workspace-shell .workspace-trigger strong {font-size:12px}
+  .workspace-shell .filterbar>div:first-child {width:100%}
+  .workspace-shell .main-footer button {min-height:42px}
+  .workspace-shell .page-heading .heading-actions:empty {display:none}
+  .workspace-shell .field input,.workspace-shell .field select {font-size:16px}
+  .workspace-shell .connect-content {padding:16px}
+  .workspace-shell .top-avatar {height:38px;width:38px}
+  .first-project {align-items:flex-start;background:linear-gradient(#fffaee 0%,#fffaee 45%,transparent 77%),url(/valley.webp) center bottom / auto 60% no-repeat,#fffaee;min-height:475px;padding:28px 22px 175px}
+  .first-project p {font-size:15px}
+  .workspace-shell .setup-checklist,.workspace-shell .account-usage {width:100%}
+  .workspace-shell .settings-aside {display:flex;flex-direction:column}
+  .workspace-shell .settings-layout {display:flex;flex-direction:column-reverse}
+  .workspace-shell .settings-aside .setup-checklist {display:none}
+  .workspace-shell .integration-code select {width:100%}
+  .workspace-shell .integration-downloads {margin:0;flex-wrap:wrap}
+  .workspace-shell .settings-footer {flex-wrap:wrap;gap:8px}
+  .workspace-shell .integration-aside {display:flex;flex-direction:column}
+  .workspace-shell .main-footer {text-align:center}
+  .workspace-shell .stat-card {padding:14px}
+  .workspace-shell .stat-label {white-space:normal;gap:4px}
+  .workspace-shell .stat-value-row strong {font-size:25px}
+  .workspace-shell .stat-foot {font-size:11px}
+  .workspace-shell .code-tabs button {white-space:normal}
+
+}
+@media(max-width:380px) {
+  .workspace-shell .stat-grid,.workspace-shell .mini-stat-grid {grid-template-columns:minmax(0,1fr)}
+  .workspace-shell .mini-stat-grid>div {flex-direction:row;align-items:center}
+  .workspace-shell .mini-stat-grid small {min-height:auto}
+  .workspace-shell .integration-downloads {flex-direction:column;width:100%}
+  .workspace-shell .connect-footer .button {padding-inline:9px;font-size:12px}
+}

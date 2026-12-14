@@ -96,6 +96,44 @@ test('an owner can register, edit and archive an app, and save settings and a fu
   assert.deepEqual(await (await request('/api/funnels', { cookie: otherOwner })).json(), []);
 });
 
+test('account usage isolates owners, enforces caps concurrently and rolls back oversize edits', async () => {
+  const subject = 'storage-' + crypto.randomUUID();
+  const cookie = await ownerCookie(email, undefined, subject);
+  const config = async () => (await request('/api/config', { cookie })).json();
+  const { usage } = await config();
+  assert.equal(usage.bytes, 0);
+  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
+  try {
+    const owner = 'google:' + subject;
+    await pool.query(`
+      INSERT INTO apps (owner, id, name, domain, category, color, chain_id, created_at)
+      SELECT $1, 'qa-' || i, 'QA', 'qa.example', 'Utility', '#157b72', 8453, now()::text
+      FROM generate_series(1, $2::int) i
+    `, [owner, usage.limits.apps - 1]);
+    const results = await Promise.all(['test-a','test-b'].map(id =>
+      request('/api/apps', { method: 'POST', body: { ...sampleApp, id }, cookie })));
+    assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+    const filled = await config();
+    assert.equal(filled.usage.apps, usage.limits.apps);
+    assert.ok(filled.usage.bytes > 0);
+    await pool.query("UPDATE apps SET description = repeat('ক', 240), builder_code = repeat('ক', 100) WHERE owner = $1", [owner]);
+    const full = await config();
+    const original = full.apps[0];
+    const grown = { ...original, name: 'ক'.repeat(60), domain: 'a'.repeat(62) + '.example' };
+    const space = usage.limits.bytes - full.usage.bytes;
+    if (space > 0) {
+      await pool.query("INSERT INTO workspace_settings (owner, name) VALUES ($1, repeat('x', $2::int))", [owner, space]);
+    }
+    const result = await request('/api/apps', { method: 'PATCH', cookie, body: grown });
+    assert.equal(result.status, 409);
+    assert.equal((await config()).apps.find(a => a.id === original.id).name, original.name);
+    const smaller = await request('/api/apps', { method: 'PATCH', cookie, body: { ...original, description: '' } });
+    assert.equal(smaller.status, 200);
+  } finally {
+    await pool.end();
+  }
+});
+
 test('the PostgreSQL runtime login has application permissions and no schema administration', async () => {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
   try {

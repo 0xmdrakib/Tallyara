@@ -12,7 +12,7 @@ if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || !secret || !email) {
 
 const snapshots = 'outputs/responsive';
 await mkdir(snapshots, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.TALLYARA_CHROMIUM });
 const ownerCookie = await encode({
   secret, maxAge: 1200,
   token: { sub: 'workspace-integration-test', ownerEmail: email, signedInUntil: Date.now() / 1000 + 1200 },
@@ -55,19 +55,48 @@ try {
     const touch = width <= 850;
     const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch });
     const page = await context.newPage();
+    page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
-    await page.goto(base + '/sign-in');
+    await page.goto(base + '/dashboard');
+    await page.waitForURL(base + '/sign-in');
+    await page.goto(base + '/');
+    await page.locator('.hero-copy').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await capture(page, width, 'landing');
+    await press(page, page.getByText('Which projects can I connect?'), touch);
+    await capture(page, width, 'faq');
+    await press(page, page.getByRole('link', {name:'Get started'}), touch);
     await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
     assert.match(await page.locator('.signin-brand .brand-mark').evaluate((element) => getComputedStyle(element).backgroundImage), /tallyara-mark\.svg/);
     assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/tallyara-mark.svg');
     await capture(page, width, 'sign-in');
 
+    const emptyOwner = await encode({
+      secret, maxAge: 1200,
+      token: { sub: 'empty-workspace-' + width + '-' + crypto.randomUUID(), ownerEmail: email, signedInUntil: Date.now() / 1000 + 1200 },
+    });
+    await context.addCookies([{ name: 'next-auth.session-token', value: emptyOwner, url: base }]);
+    await page.goto(base + '/dashboard');
+    await page.getByRole('heading', {name:'Connect your first app'}).waitFor();
+    await capture(page, width, 'first-project');
+    await press(page, page.getByRole('button', {name:'Connect app', exact:true}), touch);
+    const setup = page.getByRole('dialog');
+    await setup.getByLabel('App URL').fill('https://swap.example/test?private=hidden');
+    await setup.getByRole('combobox', {name:/Network/}).selectOption('84532');
+    await press(page, setup.getByRole('button', {name:'Review application'}), touch);
+    await setup.getByText('Base Sepolia', {exact:true}).waitFor();
+    await setup.locator('strong').filter({hasText:/^Swap$/}).waitFor();
+    await press(page, setup.getByRole('button', {name:'Add application'}), touch);
+    await setup.getByText('Swap is registered.').waitFor();
+    await capture(page, width, 'registered');
+    await press(page, setup.getByRole('button', {name:'Open integration guide'}), touch);
+    await page.getByText(/chainId: 84532/).first().waitFor();
     await context.addCookies([{ name: 'next-auth.session-token', value: ownerCookie, url: base }]);
-    await page.goto(base + '/');
+    await page.goto(base + '/dashboard');
     await page.locator('.workspace-shell[data-ready=true]').waitFor();
-    await page.locator('.workspace-notice').getByText('Your workspace', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Tallyara v1.0').count(), 0);
 
     const switchView = async (name, heading) => {
       const menu = page.getByRole('button', { name: 'Open navigation' });
@@ -75,6 +104,7 @@ try {
       const nav = page.locator('.sidebar nav');
       await press(page, nav.getByRole('button', { name: new RegExp('^' + name + '(?:\\s|$)') }), touch);
       await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor();
+      await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => window.scrollTo(0, 0));
     };
 
@@ -112,13 +142,15 @@ try {
     const plain = page.getByRole('button', { name: 'Plain JavaScript', exact: true });
     await plain.waitFor({ timeout: 8000 });
     await press(page, plain, touch);
-    assert.match(await page.locator('pre').nth(1).textContent(), /Tallyara\.createTallyara/);
+    assert.match(await page.locator('pre').first().textContent(), /Tallyara\.createTallyara/);
     await capture(page, width, 'integration-code');
-    if (!touch) {
-      await page.getByRole('button', { name: 'Workspace connection status' }).click();
-      await page.getByRole('button', { name: 'Sign out' }).click();
-      await page.getByText('Sign in to manage your apps and view private analytics.', { exact: true }).waitFor();
-    }
+    await switchView('Settings', 'Settings');
+    await page.getByRole('heading', { name: 'Account usage' }).waitFor();
+    await press(page, page.getByRole('button', { name: 'Workspace connection status' }), touch);
+    await press(page, page.locator('.status-popover').getByRole('button', {name:'Sign out'}), touch);
+    await page.locator('.hero-copy').waitFor();
+    await page.goto(base + '/dashboard');
+    await page.waitForURL(base + '/sign-in');
     assert.deepEqual(errors, []);
     await context.close();
     console.log('Verified production UI at ' + width + 'px.');

@@ -19,6 +19,8 @@
     "db:migrate": "node scripts/migrate-db.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
     "@vercel/functions": "3.12.2",
     "drizzle-orm": "0.45.2",
     "lucide-react": "^1.31.0",

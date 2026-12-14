@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthConfig, getCurrentUser } from "@/lib/auth";
@@ -13,7 +14,7 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<{ error?: string | string[] }>;
 }) {
-  if (await getCurrentUser()) redirect("/");
+  if (await getCurrentUser()) redirect("/dashboard");
   const { error } = await searchParams;
 
   return (
@@ -33,7 +34,7 @@ export default async function SignInPage({
         {getAuthConfig()
           ? <GoogleSignIn />
           : <p className="signin-status" role="status">Google sign-in is not configured yet.</p>}
-        <a href="/" className="text-button">Back to overview</a>
+        <Link href="/" className="text-button">Back to home</Link>
       </section>
     </main>
   );

@@ -84,8 +84,10 @@ export function authOptions(config: NonNullable<ReturnType<typeof getAuthConfig>
         // Only the opaque Google subject is used to scope workspace data.
         return { expires: session.expires, user: { id: token.sub } };
       },
-      redirect() {
-        return config.url.origin + "/";
+      redirect({ url }) {
+        const dashboard = new URL("/dashboard", config.url);
+        return url === dashboard.href || url === dashboard.pathname ? dashboard.href : config.url.origin + "/";
+
       },
     },
   };

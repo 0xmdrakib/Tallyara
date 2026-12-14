@@ -1,4 +1,4 @@
-import { eq, and, lt, lte, or, sql } from 'drizzle-orm';
+import { getTableColumns, eq, and, lt, lte, or, sql } from 'drizzle-orm';
 import { getDb, hasDatabaseConfig } from '@/db';
 import { apps, requestLimits, workspaceSettings } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
@@ -65,7 +65,8 @@ export async function getSettings(owner: string): Promise<WorkspaceSettings> {
   return { name: row?.name ?? defaultSettings.name, projectId: row?.projectId || runtimeValue('POSTHOG_PROJECT_ID'), publicKey: row?.publicKey || runtimeValue('POSTHOG_PUBLIC_KEY'), region: (row?.region || runtimeValue('POSTHOG_REGION')) === 'eu' ? 'eu' : 'us', defaultDays: row?.defaultDays ?? 30 };
 }
 export async function getApps(owner: string): Promise<TrackedApp[]> {
-  const rows = await getDb().select().from(apps).where(eq(apps.owner, owner));
-  return rows.map(({ owner: _owner, ...row }) => ({ ...row, category: row.category as TrackedApp['category'] }));
+  const { owner: ownerColumn, ...columns } = getTableColumns(apps);
+  const rows = await getDb().select(columns).from(apps).where(eq(ownerColumn, owner));
+  return rows.map(row => ({ ...row, category: row.category as TrackedApp['category'] }));
 }
 export const appWhere = (owner: string, id: string) => and(eq(apps.owner, owner), eq(apps.id, id));

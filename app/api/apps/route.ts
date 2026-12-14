@@ -1,5 +1,5 @@
 import { appSchema as schema } from '@/lib/app-schema';
-import { getDb } from '@/db';
+import { saveWithinQuota } from '@/lib/usage';
 import { apps } from '@/db/schema';
 import { appWhere, HttpError, readBody, requireWorkspaceWriter, responseError } from '@/lib/server';
 
@@ -10,10 +10,10 @@ export async function POST(request: Request) {
     if (!parsed.success) throw new HttpError(400, parsed.error.issues[0].message);
 
     const app = parsed.data;
-    const [created] = await getDb().insert(apps)
+    const [created] = await saveWithinQuota(owner, tx => tx.insert(apps)
       .values({ ...app, owner, createdAt: new Date().toISOString() })
       .onConflictDoNothing({ target: [apps.owner, apps.id] })
-      .returning({ id: apps.id });
+      .returning({ id: apps.id }));
     if (!created) throw new HttpError(409, 'This app ID already exists. Choose a unique ID.');
 
     return Response.json({ ok: true, appId: created.id }, { status: 201 });
@@ -29,7 +29,7 @@ export async function PATCH(request: Request) {
     if (!parsed.success) throw new HttpError(400, parsed.error.issues[0].message);
 
     const app = parsed.data;
-    const [updated] = await getDb().update(apps).set(app).where(appWhere(owner, app.id)).returning({ id: apps.id });
+    const [updated] = await saveWithinQuota(owner, tx => tx.update(apps).set(app).where(appWhere(owner, app.id)).returning({ id: apps.id }));
     if (!updated) throw new HttpError(404, 'App not found.');
 
     return Response.json({ ok: true });
