@@ -10,32 +10,27 @@ export function getAuthConfig() {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   const secret = process.env.NEXTAUTH_SECRET?.trim();
-  const ownerEmail = process.env.TALLYARA_OWNER_EMAIL?.trim().toLowerCase();
   const baseUrl = process.env.NEXTAUTH_URL?.trim();
-  if (!clientId || !clientSecret || !secret || secret.length < 32 || !ownerEmail || !baseUrl) return null;
+  if (!clientId || !clientSecret || !secret || secret.length < 32 || !baseUrl) return null;
 
   try {
     const url = new URL(baseUrl);
     const localHttp = url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname);
     if (!(url.protocol === "https:" || localHttp) || url.username || url.password ||
         url.pathname !== "/" || url.search || url.hash) return null;
-    return { clientId, clientSecret, secret, ownerEmail, url };
+    return { clientId, clientSecret, secret, url };
   } catch {
     return null;
   }
 }
 
-export function isApprovedGoogleProfile(profile: {
+export function isVerifiedGoogleProfile(profile: {
   sub?: string;
   email?: string;
   email_verified?: unknown;
-  hd?: unknown;
-}, ownerEmail: string) {
-  if (!profile.sub || profile.email_verified !== true || profile.email?.toLowerCase() !== ownerEmail) {
-    return false;
-  }
-  const domain = ownerEmail.split("@").at(-1);
-  return domain === "gmail.com" || (typeof profile.hd === "string" && profile.hd.toLowerCase() === domain);
+}) {
+  return typeof profile.sub === "string" && /^[!-~]{1,255}$/.test(profile.sub) &&
+    typeof profile.email === "string" && !!profile.email.trim() && profile.email_verified === true;
 }
 
 declare module "next-auth" {
@@ -64,20 +59,21 @@ export function authOptions(config: NonNullable<ReturnType<typeof getAuthConfig>
     },
     callbacks: {
       signIn({ account, profile }) {
-        return account?.provider === "google" && !!profile && isApprovedGoogleProfile(profile, config.ownerEmail);
+        return account?.provider === "google" && !!profile && isVerifiedGoogleProfile(profile);
       },
       jwt({ token, account, profile }) {
-        if (account?.provider === "google" && profile?.sub) {
+        if (account) {
+          if (account.provider !== "google" || !profile || !isVerifiedGoogleProfile(profile)) return {};
           return {
             sub: profile.sub,
-            ownerEmail: config.ownerEmail,
+            verifiedGoogle: true,
             signedInUntil: Math.floor(Date.now() / 1000) + sessionLifetime,
           };
         }
         return token;
       },
       session({ session, token }) {
-        if (token.ownerEmail !== config.ownerEmail || typeof token.sub !== "string" || !token.sub ||
+        if (token.verifiedGoogle !== true || typeof token.sub !== "string" || !token.sub ||
             typeof token.signedInUntil !== "number" || token.signedInUntil <= Date.now() / 1000) {
           return { expires: session.expires };
         }

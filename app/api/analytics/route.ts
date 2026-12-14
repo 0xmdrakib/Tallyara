@@ -2,6 +2,7 @@ import { eq, lte } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { queryCache } from '@/db/schema';
 import { getApps, getSettings, HttpError, requireOwner, reserveWorkspaceRequest, responseError, runtimeValue } from '@/lib/server';
+import { scopedApps } from '@/lib/tracking';
 import { appIdPattern } from '@/lib/app-config';
 import type { DataResponse, AnalyticsEvent } from '@/lib/types';
 import { cleanProperties } from '@/packages/sdk/src/privacy';
@@ -16,7 +17,8 @@ export async function GET(request: Request) {
     const registered = (await getApps(owner)).map(a => a.id).filter(id => appIdPattern.test(id)).sort();
     if (app && !registered.includes(app)) throw new HttpError(404, 'Register this application in your workspace first.');
     const probe = url.searchParams.get('test') === '1';
-    const key = 'v4:' + owner;
+    const scope = scopedApps(owner, app ? [app] : registered);
+    const key = 'v5:' + owner;
     const signature = JSON.stringify([settings.region, settings.projectId, days, app, registered]);
     const cached = probe || url.searchParams.get('refresh') === '1' ? undefined
       : (await getDb().select().from(queryCache).where(eq(queryCache.key, key)).limit(1))[0];
@@ -32,8 +34,8 @@ export async function GET(request: Request) {
       return Response.json(empty, { headers: { 'Cache-Control': 'private, no-store' } });
     }
     await reserveWorkspaceRequest(owner, 'analytics');
-    const appFilter = app ? `properties.app_id = '${app}'` : `properties.app_id IN (${registered.map(id => `'${id}'`).join(',')})`;
-    const query = probe ? 'SELECT count() FROM events WHERE timestamp >= now() - INTERVAL 7 DAY' : `SELECT uuid, event, distinct_id, timestamp, properties, person_id FROM events WHERE timestamp >= toDateTime('${from.slice(0, 19).replace('T', ' ')}') AND properties.environment = 'production' AND ${appFilter} ORDER BY timestamp DESC LIMIT 50000`;
+    const appFilter = scope.filter;
+    const query = probe ? `SELECT count() FROM events WHERE timestamp >= now() - INTERVAL 7 DAY AND properties.environment = 'production' AND ${appFilter}` : `SELECT uuid, event, distinct_id, timestamp, properties, person_id FROM events WHERE timestamp >= toDateTime('${from.slice(0, 19).replace('T', ' ')}') AND properties.environment = 'production' AND ${appFilter} ORDER BY timestamp DESC LIMIT 50000`;
     const result = await fetch(`https://${settings.region}.posthog.com/api/projects/${settings.projectId}/query/`, { method: 'POST', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: { kind: 'HogQLQuery', query }, name: 'Tallyara workspace analytics' }), signal: AbortSignal.timeout(25000) });
     if (!result.ok) { if ([401, 403].includes(result.status)) throw new HttpError(502, 'PostHog access was denied. Check your project ID, region, and read-key permissions.'); if (result.status === 429) throw new HttpError(429, 'PostHog is rate limiting requests. Wait a moment and refresh.'); throw new HttpError(502, 'PostHog could not run this query. Try again shortly.'); }
     let body: { results?: unknown[][]; query_status?: { complete?: boolean } };
@@ -49,11 +51,12 @@ export async function GET(request: Request) {
     const events: AnalyticsEvent[] = body.results.flatMap(row => {
       try {
         const raw: Record<string, unknown> = typeof row[4] === 'string' ? JSON.parse(row[4]) : row[4] as Record<string, unknown>;
-        if (!raw || typeof raw.app_id !== 'string') return [];
+        const appId = scope.resolve(raw?.app_id);
+        if (!appId || raw.environment !== 'production') return [];
         const keys = new Set([...allowed, ...Object.keys(raw).filter(k => /^[a-z][a-z0-9_]{0,47}$/i.test(k) && k !== 'app_id')]);
         const properties = cleanProperties(raw, keys);
         // Do not expose anonymous analytics identifiers as wallet addresses.
-        return [{ id: String(row[0]), event: String(row[1]), distinctId: String(row[2]), personId: row[5] ? String(row[5]) : undefined, timestamp: new Date(String(row[3]).replace(' ', 'T') + (/Z$|[+-]\d\d:\d\d$/.test(String(row[3])) ? '' : 'Z')).toISOString(), appId: raw.app_id, properties }];
+        return [{ id: String(row[0]), event: String(row[1]), distinctId: String(row[2]), personId: row[5] ? String(row[5]) : undefined, timestamp: new Date(String(row[3]).replace(' ', 'T') + (/Z$|[+-]\d\d:\d\d$/.test(String(row[3])) ? '' : 'Z')).toISOString(), appId, properties }];
       } catch { return []; }
     });
     const payload: DataResponse = { events, truncated: body.results.length >= 50000, cached: false, fetchedAt: new Date().toISOString(), from, to };

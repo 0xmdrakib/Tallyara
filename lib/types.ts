@@ -1,5 +1,5 @@
 export type AppCategory = 'DeFi' | 'Collectibles' | 'Social' | 'Commerce' | 'Utility' | 'Other';
-export type TrackedApp = { id: string; name: string; domain: string; category: AppCategory; color: string; chainId: number; description: string; builderCode: string; archived: boolean; createdAt: string };
+export type TrackedApp = { id: string; trackingId?: string; name: string; domain: string; category: AppCategory; color: string; chainId: number; description: string; builderCode: string; archived: boolean; createdAt: string };
 export type AnalyticsEvent = { id: string; event: string; appId: string; distinctId: string; personId?: string; timestamp: string; properties: Record<string, string | number | boolean | null> };
 export type WorkspaceSettings = { name: string; projectId: string; publicKey: string; region: 'us' | 'eu'; defaultDays: number; };
 export const defaultSettings: WorkspaceSettings = { name: 'My workspace', projectId: '', publicKey: '', region: 'us', defaultDays: 30 };

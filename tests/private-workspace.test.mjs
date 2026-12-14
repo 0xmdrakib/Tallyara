@@ -5,19 +5,18 @@ import { Pool } from 'pg';
 
 const base = process.env.TALLYARA_TEST_URL;
 const secret = process.env.NEXTAUTH_SECRET;
-const email = process.env.TALLYARA_OWNER_EMAIL;
 const databaseUrl = process.env.DATABASE_URL;
-if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || !secret || !email ||
+if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || !secret ||
     !databaseUrl || new URL(databaseUrl).hostname !== '127.0.0.1') {
   throw new Error('Run workspace tests against the isolated loopback server with test-only credentials.');
 }
 
 const cookieName = 'next-auth.session-token';
-const ownerCookie = async (ownerEmail = email, signedInUntil = Date.now() / 1000 + 300, subject = 'workspace-integration-test') => (
+const ownerCookie = async (verifiedGoogle = true, signedInUntil = Date.now() / 1000 + 300, subject = 'workspace-integration-test') => (
   cookieName + '=' + await encode({
     secret,
     maxAge: 300,
-    token: { sub: subject, ownerEmail, signedInUntil },
+    token: { sub: subject, verifiedGoogle, signedInUntil },
   })
 );
 async function request(path, { method = 'GET', body, cookie } = {}) {
@@ -50,7 +49,7 @@ test('Google is available only at the configured callback origin', async () => {
 });
 
 test('private workspace requires a valid, current owner session', async () => {
-  for (const cookie of [undefined, cookieName + '=invalid', await ownerCookie('someone@gmail.com'), await ownerCookie(email, Date.now() / 1000 - 1)]) {
+  for (const cookie of [undefined, cookieName + '=invalid', await ownerCookie(false), await ownerCookie(true, Date.now() / 1000 - 1)]) {
     const config = await (await request('/api/config', { cookie })).json();
     assert.equal(config.signInAvailable, true);
     assert.equal(config.authenticated, false);
@@ -77,7 +76,7 @@ test('an owner can register, edit and archive an app, and save settings and a fu
   ]);
   assert.deepEqual(repeated.map(response => response.status).sort(), [201, 409]);
   assert.equal((await write('/api/apps', 'PATCH', { ...sampleApp, archived: true })).status, 200);
-  const settings = { name: 'Private QA workspace', projectId: '', publicKey: '', region: 'eu', defaultDays: 7 };
+  const settings = { name: 'Private QA workspace', defaultDays: 7 };
   assert.equal((await write('/api/settings', 'PUT', settings)).status, 200);
   const funnel = { name: 'Connect to transaction', steps: ['wallet_connected', 'tx_confirmed'], windowHours: 24, appId: sampleApp.id };
   assert.equal((await write('/api/funnels', 'POST', funnel)).status, 201);
@@ -85,20 +84,35 @@ test('an owner can register, edit and archive an app, and save settings and a fu
   assert.ok(journeys.some((item) => JSON.stringify(item.steps) === JSON.stringify(funnel.steps)));
   const config = await (await request('/api/config', { cookie })).json();
   assert.equal(config.apps.find((app) => app.id === sampleApp.id)?.archived, true);
-  assert.deepEqual(config.settings, settings);
+  assert.equal(config.settings.name, settings.name);
+  assert.equal(config.settings.defaultDays, 7);
   assert.equal((await write('/api/apps', 'PATCH', sampleApp)).status, 200);
   assert.equal((await request('/api/analytics', { cookie })).status, 409);
   assert.deepEqual(await (await request('/api/funnels')).json(), []);
-  const otherOwner = await ownerCookie(email, undefined, 'another-test-owner');
+  const otherOwner = await ownerCookie(true, undefined, 'another-test-owner');
   const isolated = await (await request('/api/config', { cookie: otherOwner })).json();
   assert.equal(isolated.authenticated, true);
   assert.deepEqual(isolated.apps, []);
+  const other = (method, body) => request('/api/apps', { method, body, cookie: otherOwner });
+  assert.equal((await other('PATCH', sampleApp)).status, 404);
+  const original = config.apps[0].trackingId;
+  const created = await other('POST', { ...sampleApp, owner: 'google:workspace-integration-test', trackingId: original, name: 'Second account' });
+  assert.equal(created.status, 201);
+  const second = await created.json();
+  assert.match(second.trackingId, /^ta-[a-f0-9]{32}$/);
+  assert.notEqual(second.trackingId, original);
+  assert.equal((await other('PATCH', { ...sampleApp, archived: true })).status, 200);
+  const first = await (await request('/api/config', { cookie })).json();
+  assert.equal(first.apps[0].archived, false);
+  assert.equal(first.apps[0].trackingId, original);
+  assert.notEqual(isolated.settings.name, first.settings.name);
+  assert.equal((await request('/api/settings', { method: 'PUT', cookie: otherOwner, body: { ...settings, projectId: '1234' } })).status, 400);
   assert.deepEqual(await (await request('/api/funnels', { cookie: otherOwner })).json(), []);
 });
 
 test('account usage isolates owners, enforces caps concurrently and rolls back oversize edits', async () => {
   const subject = 'storage-' + crypto.randomUUID();
-  const cookie = await ownerCookie(email, undefined, subject);
+  const cookie = await ownerCookie(true, undefined, subject);
   const config = async () => (await request('/api/config', { cookie })).json();
   const { usage } = await config();
   assert.equal(usage.bytes, 0);
@@ -157,7 +171,7 @@ test('the PostgreSQL runtime login has application permissions and no schema adm
 test('workspace writes share an atomic per-owner quota and recover after the window', async () => {
   const subject = 'workspace-quota-test';
   const owner = 'google:' + subject;
-  const cookie = await ownerCookie(email, undefined, subject);
+  const cookie = await ownerCookie(true, undefined, subject);
   const invalidWrite = (path, method) => request(path, { method, body: {}, cookie });
   const requests = Array.from({ length: 24 }, (_, i) => i % 2
     ? invalidWrite('/api/apps', 'POST')

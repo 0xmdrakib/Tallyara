@@ -1,29 +1,27 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authOptions, isApprovedGoogleProfile } from '../lib/auth';
+import { authOptions, isVerifiedGoogleProfile } from '../lib/auth';
 
 const ownerEmail = 'owner@gmail.com';
 const profile = { sub: 'google-subject', email: 'Owner@gmail.com', email_verified: true };
 
-test('only the approved verified Google account can open the workspace', () => {
-  assert.equal(isApprovedGoogleProfile(profile, ownerEmail), true);
-  assert.equal(isApprovedGoogleProfile({ ...profile, email_verified: 'true' }, ownerEmail), false);
-  assert.equal(isApprovedGoogleProfile({ ...profile, email: 'unapproved@gmail.com' }, ownerEmail), false);
-  assert.equal(isApprovedGoogleProfile({ ...profile, sub: '' }, ownerEmail), false);
-  assert.equal(isApprovedGoogleProfile({ ...profile, email: 'owner@example.org' }, 'owner@example.org'), false);
-  assert.equal(isApprovedGoogleProfile({ ...profile, email: 'owner@example.org', hd: 'example.org' }, 'owner@example.org'), true);
+test('verified Google accounts can sign in without a domain or email allowlist', () => {
+  assert.ok(isVerifiedGoogleProfile(profile));
+  assert.ok(isVerifiedGoogleProfile({ ...profile, email: 'another@example.org' }));
+  assert.equal(isVerifiedGoogleProfile({ ...profile, email_verified: 'true' }), false);
+  assert.equal(isVerifiedGoogleProfile({ ...profile, sub: '' }), false);
 });
 
-test('session requires the approved login, an opaque subject, and an unexpired hard limit', async () => {
+test('session requires a verified login, an opaque subject, and an unexpired hard limit', async () => {
   const options = authOptions({
     clientId: 'local-test-client', clientSecret: 'local-test-client-secret',
-    secret: 'local-test-only-0123456789-0123456789', ownerEmail,
+    secret: 'local-test-only-0123456789-0123456789',
     url: new URL('https://example.test'),
   });
   const storedSession = { expires: '2027-01-01T00:00:00Z' };
   const tokens = [
-    { sub: 'google-subject', ownerEmail, signedInUntil: Date.now() / 1000 + 10 },
-    { sub: 'google-subject', ownerEmail, signedInUntil: Date.now() / 1000 - 10 },
+    { sub: 'google-subject', verifiedGoogle: true, signedInUntil: Date.now() / 1000 + 10 },
+    { sub: 'google-subject', verifiedGoogle: true, signedInUntil: Date.now() / 1000 - 10 },
     { sub: 'google-subject', ownerEmail: 'unapproved@gmail.com', signedInUntil: Date.now() / 1000 + 10 },
   ];
   const sessionCallback = options.callbacks!.session!;

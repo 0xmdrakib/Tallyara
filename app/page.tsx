@@ -16,7 +16,7 @@ const questions = [
   ['Which projects can I connect?', 'Track web apps on Base Mainnet or Base Sepolia. The SDK works with Next.js, Vite, React and plain JavaScript. You need access to the app’s code.'],
   ['Will adding a URL import my transaction history?', 'The URL identifies your app. Install the SDK to send events to PostHog and wrap your transaction calls to record outcomes. Tallyara shows matching production events for your tracking ID.'],
   ['Where does my data go?', 'PostHog receives your events. Tallyara uses PostgreSQL for app settings and saved funnels, and temporarily caches query results. Check your storage usage in Settings.'],
-  ['Who can sign in?', 'Access is limited to the Google account approved for this deployment. To run your own private workspace, use the open source project on GitHub.'],
+  ['Who can sign in?', 'Anyone with a verified Google account can sign in. Each account gets a private workspace with its own apps, reports and settings.'],
 ];
 
 export default async function Home() {

@@ -25,10 +25,10 @@ export default async function SignInPage({
           <span className="brand-name">Tallyara</span>
         </div>
         <h1 id="signin-title">Sign in to your workspace</h1>
-        <p>Use the Google account approved for this workspace.</p>
+        <p>Each Google account has its own private workspace.</p>
         {error && <p className="form-error" role="alert">
           {error === "AccessDenied"
-            ? "This Google account does not have access. Choose the account approved for this workspace."
+            ? "Choose a Google account with a verified email address."
             : "Google sign-in could not be completed. Please try again."}
         </p>}
         {getAuthConfig()

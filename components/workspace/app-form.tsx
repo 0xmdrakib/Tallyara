@@ -51,9 +51,9 @@ export function AppForm({ w, app, onClose }: { w: Workspace; app?: TrackedApp; o
       if (step === 'details') { setError(''); setStep('review'); return; }
       setBusy(true); setError('');
       try {
-        await api('/api/apps', { method: app ? 'PATCH' : 'POST', body: JSON.stringify(preview) });
+        const result = await api<{ trackingId: string }>('/api/apps', { method: app ? 'PATCH' : 'POST', body: JSON.stringify(preview) });
         if (app) { w.notify('Application updated.'); onClose(); try { await w.reloadConfig(); } catch { w.notify('Application saved. Refresh the workspace to see your changes.'); } }
-        else { setCreated(preview); setStep('success'); w.notify('Application added to your workspace.'); try { await w.reloadConfig(); } catch { setError('Application saved. Open the integration guide to retry refreshing the workspace.'); } }
+        else { setCreated({ ...preview, trackingId: result.trackingId }); setStep('success'); w.notify('Application added to your workspace.'); try { await w.reloadConfig(); } catch { setError('Application saved. Open the integration guide to retry refreshing the workspace.'); } }
       } catch (e) { setError(e instanceof Error ? e.message : 'Could not save your application. Please try again.'); }
       finally { setBusy(false); }
     }}>
@@ -77,10 +77,10 @@ export function AppForm({ w, app, onClose }: { w: Workspace; app?: TrackedApp; o
                 </select>
               </label>
               {customNetwork && <label className="field">Custom chain ID<input type="number" min={1} max={2147483647} value={form.chainId || ''} onChange={e => update('chainId', Number(e.target.value))} aria-invalid={Boolean(errors.chainId)} />{errors.chainId && <small className="field-error">{errors.chainId}</small>}</label>}
-              <div className="tracking-id-preview"><span><Code2 size={14} />Tracking ID</span><code>{id}</code><Badge>{app ? 'Fixed' : customId ? 'Custom' : 'Automatic'}</Badge></div>
+              <div className="tracking-id-preview"><span><Code2 size={14} />Workspace app ID</span><code>{id}</code><Badge>{app ? 'Fixed' : customId ? 'Custom' : 'Automatic'}</Badge></div>
               <details className="app-advanced" open={advancedOpen} onToggle={e => setAdvancedOpen(e.currentTarget.open)}><summary>Customize application<ChevronDown size={15} /></summary><div>
                 <label className="field">Category<select value={form.category} onChange={e => update('category', e.target.value as AppCategory)}>{['DeFi', 'Collectibles', 'Social', 'Commerce', 'Utility', 'Other'].map(c => <option key={c}>{c}</option>)}</select></label>
-                <label className="field">Tracking ID<input value={id} disabled={Boolean(app)} maxLength={48} spellCheck={false} autoComplete="off" aria-invalid={Boolean(errors.id)} onChange={e => { setCustomId(true); update('id', e.target.value.toLowerCase()); }} /><small className={errors.id ? 'field-error' : ''}>{errors.id || 'A permanent identifier used by your SDK.'}</small></label>
+                <label className="field">Workspace app ID<input value={id} disabled={Boolean(app)} maxLength={48} spellCheck={false} autoComplete="off" aria-invalid={Boolean(errors.id)} onChange={e => { setCustomId(true); update('id', e.target.value.toLowerCase()); }} /><small className={errors.id ? 'field-error' : ''}>{errors.id || 'Local to your workspace. Your SDK tracking ID is generated separately.'}</small></label>
                 {!app && customId && <button type="button" className="text-button" onClick={() => { setCustomId(false); setErrors(e => ({ ...e, id: '' })); }}>Use automatic ID</button>}
                 <label className="field">Description <span className="optional">optional</span><input maxLength={240} placeholder="A short description of your app" value={form.description} onChange={e => update('description', e.target.value)} /></label>
                 <label className="field">Builder Code <span className="optional">optional</span><input maxLength={100} placeholder="Your Base Builder Code" value={form.builderCode} onChange={e => update('builderCode', e.target.value)} /><small>Keep adding it to your onchain transactions as usual.</small></label>
@@ -88,14 +88,14 @@ export function AppForm({ w, app, onClose }: { w: Workspace; app?: TrackedApp; o
               </div></details>
             </> : <>
               <h3 ref={stepHeading} tabIndex={-1}>Everything look right?</h3><p className="connect-intro">Review the details before {app ? 'saving your changes' : 'adding your app to this workspace'}.</p>
-              <div className="connect-review"><div><span>Application</span><strong>{preview.name}</strong></div><div><span>Domain</span><strong>{domain}</strong></div><div><span>Tracking ID</span><code>{id}</code></div><div><span>Category</span><strong>{form.category}</strong></div><div><span>Network</span><strong>{networkName(form.chainId)}</strong></div></div>
+              <div className="connect-review"><div><span>Application</span><strong>{preview.name}</strong></div><div><span>Domain</span><strong>{domain}</strong></div><div><span>Workspace app ID</span><code>{id}</code></div><div><span>Category</span><strong>{form.category}</strong></div><div><span>Network</span><strong>{networkName(form.chainId)}</strong></div></div>
               {!app && <div className="connect-next"><Code2 size={19} /><div><strong>Next, add the SDK to your app.</strong><p>Your personalized guide will use this app’s ID and network. Events will appear after your integration sends them.</p></div></div>}
             </>}
             {error && <div className="form-error" role="alert">{error}</div>}
           </div></div>
         <div className="modal-footer connect-footer"><span><ShieldCheck size={14} />Private to your workspace</span><button type="button" className="button secondary" disabled={busy} onClick={() => step === 'review' ? setStep('details') : onClose()}>{step === 'review' ? <><ArrowLeft size={14} />Back</> : 'Cancel'}</button><button className="button primary" type="submit" disabled={busy}>{busy ? <><Loader2 size={15} className="spin" />Saving application…</> : step === 'details' ? <>Review application<ArrowRight size={15} /></> : app ? <>Save changes<Check size={15} /></> : <>Add application<ArrowRight size={15} /></>}</button></div>
       </> : <>
-        <div className="connect-success"><span className="success-emblem"><CheckCircle2 size={32} strokeWidth={1.6} /></span><Badge tone="green">APPLICATION ADDED</Badge><h3 ref={stepHeading} tabIndex={-1}>{created?.name} is registered.</h3><p>Install the SDK in your app to start receiving production events.</p><div className="success-app-id"><span>YOUR TRACKING ID</span><code>{created?.id}</code><CopyButton value={created?.id ?? ''} label="Copy ID" /></div>{error && <div className="form-error" role="alert">{error}</div>}</div>
+        <div className="connect-success"><span className="success-emblem"><CheckCircle2 size={32} strokeWidth={1.6} /></span><Badge tone="green">APPLICATION ADDED</Badge><h3 ref={stepHeading} tabIndex={-1}>{created?.name} is registered.</h3><p>Install the SDK in your app to start receiving production events.</p><div className="success-app-id"><span>YOUR TRACKING ID</span><code>{created?.trackingId}</code><CopyButton value={created?.trackingId ?? ''} label="Copy ID" /></div>{error && <div className="form-error" role="alert">{error}</div>}</div>
         <div className="modal-footer"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Done for now</button><button type="button" className="button primary" disabled={busy} onClick={() => void openGuide()}>{busy ? <Loader2 size={15} className="spin" /> : <Code2 size={15} />}Open integration guide<ArrowRight size={15} /></button></div>
       </>}
     </form>

@@ -1,3 +1,4 @@
+import { trackingId } from '@/lib/tracking';
 import { appSchema as schema } from '@/lib/app-schema';
 import { saveWithinQuota } from '@/lib/usage';
 import { apps } from '@/db/schema';
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
       .returning({ id: apps.id }));
     if (!created) throw new HttpError(409, 'This app ID already exists. Choose a unique ID.');
 
-    return Response.json({ ok: true, appId: created.id }, { status: 201 });
+    return Response.json({ ok: true, appId: created.id, trackingId: trackingId(owner, created.id) }, { status: 201 });
   } catch (error) {
     return responseError(error);
   }

@@ -5,8 +5,7 @@ import { encode } from 'next-auth/jwt';
 
 const base = process.env.TALLYARA_TEST_URL;
 const secret = process.env.NEXTAUTH_SECRET;
-const email = process.env.TALLYARA_OWNER_EMAIL;
-if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || !secret || !email) {
+if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || !secret) {
   throw new Error('Use the isolated loopback workspace test server.');
 }
 
@@ -15,7 +14,7 @@ await mkdir(snapshots, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.TALLYARA_CHROMIUM });
 const ownerCookie = await encode({
   secret, maxAge: 1200,
-  token: { sub: 'workspace-integration-test', ownerEmail: email, signedInUntil: Date.now() / 1000 + 1200 },
+  token: { sub: 'workspace-integration-test', verifiedGoogle: true, signedInUntil: Date.now() / 1000 + 1200 },
 });
 const views = [
   ['Overview', 'Overview'], ['Apps', 'Applications'], ['Events', 'Events'],
@@ -75,7 +74,7 @@ try {
 
     const emptyOwner = await encode({
       secret, maxAge: 1200,
-      token: { sub: 'empty-workspace-' + width + '-' + crypto.randomUUID(), ownerEmail: email, signedInUntil: Date.now() / 1000 + 1200 },
+      token: { sub: 'empty-workspace-' + width + '-' + crypto.randomUUID(), verifiedGoogle: true, signedInUntil: Date.now() / 1000 + 1200 },
     });
     await context.addCookies([{ name: 'next-auth.session-token', value: emptyOwner, url: base }]);
     await page.goto(base + '/dashboard');
@@ -90,9 +89,13 @@ try {
     await setup.locator('strong').filter({hasText:/^Swap$/}).waitFor();
     await press(page, setup.getByRole('button', {name:'Add application'}), touch);
     await setup.getByText('Swap is registered.').waitFor();
+    const trackingId = await setup.locator('.success-app-id code').textContent();
+    assert.match(trackingId, /^ta-[a-f0-9]{32}$/);
     await capture(page, width, 'registered');
     await press(page, setup.getByRole('button', {name:'Open integration guide'}), touch);
     await page.getByText(/chainId: 84532/).first().waitFor();
+    assert.ok((await page.locator('pre').allTextContents()).some(code => code.includes(trackingId)));
+    await capture(page, width, 'new-account-guide');
     await context.addCookies([{ name: 'next-auth.session-token', value: ownerCookie, url: base }]);
     await page.goto(base + '/dashboard');
     await page.locator('.workspace-shell[data-ready=true]').waitFor();
