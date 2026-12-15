@@ -64,6 +64,25 @@ try {
     await page.locator('.hero-copy').waitFor();
     await page.evaluate(() => document.fonts.ready);
     await capture(page, width, 'landing');
+    const header = page.locator('.site-bar');
+    const product = header.getByRole('navigation');
+    if (width <= 720) {
+      assert.equal(await product.isVisible(), false);
+      await press(page, header.getByRole('button',{name:'Open menu'}), touch);
+      await capture(page,width,'landing-menu');
+      await page.keyboard.press('Escape');
+      assert.equal(await product.isVisible(), false);
+      await press(page, header.getByRole('button',{name:'Open menu'}), touch);
+    }
+    await press(page, product.getByRole('link',{name:'How it works'}), touch);
+    await page.waitForFunction(()=>document.querySelector('#setup').getBoundingClientRect().top <= document.querySelector('.site-bar').offsetHeight+1);
+    assert.equal(await product.isVisible(), width > 720);
+    assert.equal(await header.evaluate(el=>el.getBoundingClientRect().top),0);
+    assert.ok(await page.locator('#setup h2').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.site-bar').offsetHeight));
+    await capture(page,width,'landing-sticky');
+    await press(page,header.locator('.wordmark'),touch);
+    await page.waitForFunction(()=>window.scrollY===0);
+
     await press(page, page.getByText('Which projects can I connect?'), touch);
     await capture(page, width, 'faq');
     await press(page, page.getByRole('link', {name:'Get started'}), touch);

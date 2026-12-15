@@ -1,5 +1,5 @@
 import { PublicAnalytics } from '@/components/public-analytics';
-import Link from 'next/link';
+import { SiteHeader } from '@/components/site-header';
 import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, CodeXml, Wallet, ArrowLeftRight, Plus } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
 import './home.css';
@@ -23,18 +23,10 @@ const questions = [
 export default async function Home() {
   const signedIn = Boolean(await getCurrentUser());
   const destination = signedIn ? '/dashboard' : '/sign-in';
-  return <main className="home">
+  return <main id="top" className="home">
       <PublicAnalytics/>
+    <SiteHeader signedIn={signedIn}/>
     <div className="panorama">
-      <header className="site-head">
-        <Link className="wordmark" href="/"><span className="brand-mark" aria-hidden="true" />Tallyara</Link>
-        <nav aria-label="Product">
-          <a href="#features">Features</a>
-          <a href="#setup">How it works</a>
-          <a href="#faq">FAQ</a>
-        </nav>
-        <a href={destination} className="site-login">{signedIn ? 'Dashboard' : 'Sign in'} <ArrowUpRight size={16}/></a>
-      </header>
       <div className="hero-copy">
         <h1>Product analytics<br/>for builders <em>on Base.</em></h1>
         <p>Track wallets, transactions and returning users across all your Base apps in one private workspace.</p>
