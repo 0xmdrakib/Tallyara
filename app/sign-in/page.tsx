@@ -1,3 +1,4 @@
+import { PublicAnalytics } from '@/components/public-analytics';
 import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -19,6 +20,7 @@ export default async function SignInPage({
 
   return (
     <main className="signin-screen">
+      <PublicAnalytics/>
       <section className="signin-card" aria-labelledby="signin-title">
         <div className="signin-brand">
           <span className="brand-mark" aria-hidden="true" />

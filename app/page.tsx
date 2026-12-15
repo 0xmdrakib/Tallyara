@@ -1,3 +1,4 @@
+import { PublicAnalytics } from '@/components/public-analytics';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, CodeXml, Wallet, ArrowLeftRight, Plus } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
@@ -13,7 +14,7 @@ const features = [
 ];
 
 const questions = [
-  ['Which projects can I connect?', 'Track web apps on Base Mainnet or Base Sepolia. The SDK works with Next.js, Vite, React and plain JavaScript. You need access to the app’s code.'],
+  ['Which projects can I connect?', 'Track web apps on Base Mainnet or choose Off-chain for a regular website. The SDK works with Next.js, Vite, React and plain JavaScript. You need access to the app’s code.'],
   ['Will adding a URL import my transaction history?', 'The URL identifies your app. Install the SDK to send events to PostHog and wrap your transaction calls to record outcomes. Tallyara shows matching production events for your tracking ID.'],
   ['Where does my data go?', 'PostHog receives your events. Tallyara uses PostgreSQL for app settings and saved funnels, and temporarily caches query results. Check your storage usage in Settings.'],
   ['Who can sign in?', 'Anyone with a verified Google account can sign in. Each account gets a private workspace with its own apps, reports and settings.'],
@@ -23,6 +24,7 @@ export default async function Home() {
   const signedIn = Boolean(await getCurrentUser());
   const destination = signedIn ? '/dashboard' : '/sign-in';
   return <main className="home">
+      <PublicAnalytics/>
     <div className="panorama">
       <header className="site-head">
         <Link className="wordmark" href="/"><span className="brand-mark" aria-hidden="true" />Tallyara</Link>

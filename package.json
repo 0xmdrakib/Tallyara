@@ -10,7 +10,7 @@
     "build": "node scripts/build-sdk.mjs && next build --webpack",
     "sdk:build": "node scripts/build-sdk.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/analytics.test.ts tests/sdk.test.ts tests/app-config.test.ts tests/auth.test.ts",
+    "test": "node --import tsx --test tests/analytics.test.ts tests/sdk.test.ts tests/app-config.test.ts tests/auth.test.ts tests/tracking.test.ts",
     "test:api": "node --test tests/api.test.mjs",
     "test:workspace": "node --test tests/private-workspace.test.mjs",
     "start": "next start --hostname 127.0.0.1 --port 5173",

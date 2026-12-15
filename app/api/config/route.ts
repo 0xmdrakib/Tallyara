@@ -27,7 +27,7 @@ export async function GET() {
     ]);
     const hasReadKey = Boolean(runtimeValue('POSTHOG_PERSONAL_API_KEY'));
     return Response.json({
-      ...status, apps, settings, usage,
+      ...status, profile: user.profile, apps, settings, usage,
       connection: {
         configured: hasReadKey && /^\d{1,20}$/.test(settings.projectId),
         hasReadKey, hasPublicKey: Boolean(settings.publicKey), region: settings.region, projectId: settings.projectId,

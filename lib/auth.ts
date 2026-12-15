@@ -35,7 +35,7 @@ export function isVerifiedGoogleProfile(profile: {
 
 declare module "next-auth" {
   interface Session {
-    user?: { id: string };
+    user?: { id: string; name?: string; email?: string; image?: string };
   }
 }
 
@@ -46,7 +46,7 @@ export function authOptions(config: NonNullable<ReturnType<typeof getAuthConfig>
       googleProvider({
         clientId: config.clientId,
         clientSecret: config.clientSecret,
-        authorization: { params: { scope: "openid email", prompt: "select_account" } },
+        authorization: { params: { scope: "openid email profile", prompt: "select_account" } },
         checks: ["pkce", "state", "nonce"],
       }),
     ],
@@ -66,6 +66,9 @@ export function authOptions(config: NonNullable<ReturnType<typeof getAuthConfig>
           if (account.provider !== "google" || !profile || !isVerifiedGoogleProfile(profile)) return {};
           return {
             sub: profile.sub,
+            name: typeof profile.name === 'string' ? profile.name.slice(0,120) : undefined,
+            email: profile.email,
+            picture: "picture" in profile && typeof profile.picture === 'string' && /^https:\/\/lh\d+\.googleusercontent\.com\//.test(profile.picture) ? profile.picture.slice(0,512) : undefined,
             verifiedGoogle: true,
             signedInUntil: Math.floor(Date.now() / 1000) + sessionLifetime,
           };
@@ -78,7 +81,8 @@ export function authOptions(config: NonNullable<ReturnType<typeof getAuthConfig>
           return { expires: session.expires };
         }
         // Only the opaque Google subject is used to scope workspace data.
-        return { expires: session.expires, user: { id: token.sub } };
+        return { expires: session.expires, user: { id: token.sub,
+          ...(token.name && {name: token.name}), ...(token.email && {email: token.email}), ...(token.picture && {image: token.picture}) } };
       },
       redirect({ url }) {
         const dashboard = new URL("/dashboard", config.url);
@@ -93,5 +97,5 @@ export async function getCurrentUser() {
   const config = getAuthConfig();
   if (!config) return null;
   const session = await getServerSession(authOptions(config));
-  return session?.user?.id ? { userId: "google:" + session.user.id } : null;
+  return session?.user?.id ? { userId: "google:" + session.user.id, profile: {name:session.user.name, email:session.user.email, image:session.user.image} } : null;
 }

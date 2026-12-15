@@ -1,6 +1,7 @@
+import { webEvent, stripChainFields } from './network';
 import { PostHog } from 'posthog-js';
 import { cleanProperties, forbiddenKey, safeError } from './privacy';
-export type TallyaraOptions = { appId: string; projectKey?: string; apiHost?: string; environment?: 'production' | 'development' | 'staging'; chainId?: number; allowedProperties?: string[]; requireConsent?: boolean };
+export type TallyaraOptions = { appId: string; projectKey?: string; apiHost?: string; environment?: 'production' | 'development' | 'staging'; chainId?: number; builderCode?: string; offchain?: boolean; publicSiteOnly?: boolean; allowedProperties?: string[]; requireConsent?: boolean };
 export type Receipt = { status: 'success' | 'reverted'; transactionHash?: `0x${string}` };
 export type TallyaraTracker = ReturnType<typeof makeTracker>;
 const instances = new Map<string, TallyaraTracker>();
@@ -17,26 +18,41 @@ export function createTallyara(options: TallyaraOptions): TallyaraTracker {
   const client = new PostHog();
   const allowed = new Set([...metadata, ...(options.allowedProperties ?? []).filter(k => !forbiddenKey.test(k))]);
   client.init(options.projectKey, {
-    api_host: host, autocapture: true, capture_pageview: 'history_change',
+    api_host: host, autocapture: !options.publicSiteOnly, capture_pageleave: true, capture_pageview: 'history_change',
     mask_all_text: true, mask_all_element_attributes: true, disable_session_recording: true,
     capture_dead_clicks: false, capture_performance: false, capture_exceptions: false,
     advanced_disable_feature_flags: true, disable_surveys: true,
     person_profiles: 'identified_only', respect_dnt: true,
     // Keep the existing key so upgrading preserves browser identity and consent.
-    cross_subdomain_cookie: false, persistence_name: `orbit_${options.appId}`,
+    cross_subdomain_cookie: false, persistence_name: `orbit_${options.appId}${options.offchain ? '_web' : ''}`,
     opt_out_capturing_by_default: options.requireConsent ?? false,
     before_send: (event) => {
       if (!event) return null;
+      if (options.publicSiteOnly && (!['/', '/sign-in'].includes(window.location.pathname) ||
+        !['$pageview','$pageleave','app_opened'].includes(event.event))) return null;
       const p = event.properties ?? {};
-      const safe = cleanProperties(p, allowed);
+      if (options.offchain && !webEvent(event.event,p)) return null;
+      const safe = cleanProperties(p, options.publicSiteOnly ? new Set<string>() : allowed);
       for (const key of ['distinct_id', '$device_id', '$session_id', '$window_id', '$anon_distinct_id', '$process_person_profile', '$is_identified', '$browser', '$browser_version', '$os', '$device_type', '$lib', '$lib_version']) {
         if (typeof p[key] === 'string' || typeof p[key] === 'number' || typeof p[key] === 'boolean') safe[key] = p[key];
       }
-      // No URL paths, query strings, DOM text, field values, or person properties.
+      // No arbitrary paths, query strings, DOM text, field values, or person properties.
       safe.token = options.projectKey!;
       safe.$current_url = window.location.origin;
+      if (options.publicSiteOnly) {
+        safe.$pathname = window.location.pathname;
+        safe.$current_url += window.location.pathname;
+      }
+      safe.$host = window.location.hostname;
+      for (const tag of ['$prev_pageview_max_scroll_percentage','$prev_pageview_max_content_percentage','$prev_pageview_duration']) {
+        if (typeof p[tag] === 'number') safe[tag] = p[tag];
+      }
       safe.app_id = options.appId; safe.environment = options.environment ?? 'production'; safe.sdk_version = '1.0.0';
-      if (safe.chain_id === undefined && options.chainId) safe.chain_id = options.chainId;
+      if (options.offchain) stripChainFields(safe);
+      else {
+        if (safe.chain_id === undefined && options.chainId) safe.chain_id = options.chainId;
+        if (safe.chain_id === 8453 && /^bc_[a-zA-Z0-9_-]{1,97}$/.test(options.builderCode ?? '')) safe.builder_code = options.builderCode!;
+      }
       delete event.$set; delete event.$set_once;
       event.properties = safe; return event;
     },
@@ -56,6 +72,7 @@ function makeTracker(client: PostHog | null, options: TallyaraOptions) {
   const allowed = new Set([...metadata, ...(options.allowedProperties ?? []).filter(k => !forbiddenKey.test(k))]);
   const capture = (event: string, properties: Record<string, unknown> = {}) => {
     if (!client || !/^[a-zA-Z_$][a-zA-Z0-9_$-]{1,79}$/.test(event)) return;
+    if (options.offchain && !webEvent(event, properties)) return;
     try { client.capture(event, { ...cleanProperties(properties, allowed), app_id: options.appId, environment: options.environment ?? 'production' }); } catch { /* Analytics must never interrupt app actions. */ }
   };
   const appOpened = () => {
@@ -65,13 +82,13 @@ function makeTracker(client: PostHog | null, options: TallyaraOptions) {
     capture('app_opened', { referrer, utm_source: params.get('utm_source'), utm_medium: params.get('utm_medium'), utm_campaign: params.get('utm_campaign') });
   };
   const identifyWallet = (address: string, connector = 'unknown', chainId = options.chainId) => {
-    if (!client || !walletRegex.test(address) || client.has_opted_out_capturing()) return;
+    if (options.offchain || !client || !walletRegex.test(address) || client.has_opted_out_capturing()) return;
     const lower = address.toLowerCase(); if (wallet === lower) return;
     const persisted = client.get_distinct_id();
     if (wallet || walletRegex.test(persisted) && persisted.toLowerCase() !== lower) client.reset(); wallet = lower; client.identify(lower);
     capture('wallet_connected', { connector, chain_id: chainId });
   };
-  const disconnectWallet = () => { if (!client) return; const persistedWallet = walletRegex.test(client.get_distinct_id()); if (wallet || persistedWallet) capture('wallet_disconnected'); wallet = null; client.reset(); };
+  const disconnectWallet = () => { if (options.offchain || !client) return; const persistedWallet = walletRegex.test(client.get_distinct_id()); if (wallet || persistedWallet) capture('wallet_disconnected'); wallet = null; client.reset(); };
   const submitted = (action: string, hash: string, chainId = options.chainId) => { if (hashRegex.test(hash)) capture('tx_submitted', { action, tx_hash: hash, chain_id: chainId }); };
   const failed = (action: string, error: unknown, hash?: string, chainId = options.chainId) => capture('tx_failed', { action, error_message: safeError(error), ...(hash && hashRegex.test(hash) ? { tx_hash: hash } : {}), chain_id: chainId });
   const confirmed = (action: string, receipt: Receipt, originalHash?: string, chainId = options.chainId) => {

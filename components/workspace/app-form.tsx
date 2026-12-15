@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, Code2, Globe2, Loader2, ShieldCheck } from 'lucide-react';
 import type { AppCategory, TrackedApp } from '@/lib/types';
-import { appIdPattern, networkName, networks, normalizeAppDomain, suggestAppId } from '@/lib/app-config';
+import { builderCodePattern, networkName, normalizeAppDomain, suggestAppId } from '@/lib/app-config';
 import { Badge, CopyButton, Modal, api, type Workspace } from './ui';
 
 const palette = [
@@ -11,30 +11,27 @@ const palette = [
 ];
 
 export function AppForm({ w, app, onClose }: { w: Workspace; app?: TrackedApp; onClose: () => void }) {
-  const [form, setForm] = useState({ id: app?.id ?? '', name: app?.name ?? '', domain: app?.domain ?? '', category: app?.category ?? 'Other' as AppCategory, color: app?.color ?? palette[0][0], chainId: app?.chainId ?? 8453, description: app?.description ?? '', builderCode: app?.builderCode ?? '', archived: app?.archived ?? false });
+  const [form, setForm] = useState({ id: app?.id ?? '', name: app?.name ?? '', domain: app?.domain ?? '', category: app?.category ?? 'Other' as AppCategory, color: app?.color ?? palette[w.apps.length % palette.length][0], chainId: app?.chainId ?? -1, description: app?.description ?? '', builderCode: app?.builderCode ?? '', archived: app?.archived ?? false });
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [customId, setCustomId] = useState(Boolean(app));
-  const [customNetwork, setCustomNetwork] = useState(Boolean(app && !networks.some(n => n.id === app.chainId)));
   const [step, setStep] = useState<'details' | 'review' | 'success'>('details');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [created, setCreated] = useState<TrackedApp | null>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (step !== 'details') stepHeading.current?.focus(); }, [step]);
-  const id = app?.id ?? (customId ? form.id : suggestAppId(form.name, form.domain, w.apps.map(a => a.id)));
+  const id = app?.id ?? suggestAppId(form.name, form.domain, w.apps.map(a => a.id));
   let domain = ''; try { domain = normalizeAppDomain(form.domain); } catch { /* Inline validation appears on continue. */ }
   const suggestedName = domain.replace(/^www\./, '').split(/[.:]/)[0].replaceAll('-', ' ').slice(0, 60);
   const name = form.name.trim() || suggestedName.charAt(0).toUpperCase() + suggestedName.slice(1);
-  const preview: TrackedApp = { ...form, name, id, domain, createdAt: app?.createdAt ?? '' };
+  const preview: TrackedApp = { ...form, name, id, domain, builderCode:form.chainId===8453 ? form.builderCode.trim() : "", createdAt: app?.createdAt ?? '' };
   const update = <K extends keyof typeof form>(key: K, value: typeof form[K]) => { setForm(f => ({ ...f, [key]: value })); setErrors(e => ({ ...e, [key]: '' })); setError(''); };
   const validate = () => {
     const issues: Record<string, string> = {};
     if (name.length < 2) issues.name = 'Give your app a name with at least 2 characters.';
     try { normalizeAppDomain(form.domain); } catch (e) { issues.domain = e instanceof Error ? e.message : 'Enter a valid app URL.'; }
-    if (!appIdPattern.test(id)) issues.id = 'Use 2–48 lowercase letters, numbers or hyphens, starting with a letter.';
-    else if (!app && w.apps.some(a => a.id === id)) issues.id = 'This App ID is already in your workspace. Choose another one.';
-    if (!Number.isInteger(form.chainId) || form.chainId < 1 || form.chainId > 2147483647) issues.chainId = 'Enter a valid positive EVM chain ID.';
-    setErrors(issues); if (issues.id || issues.chainId) setAdvancedOpen(true);
+    if (![0,8453].includes(form.chainId)) issues.chainId = 'Select Base Mainnet or Off-chain.';
+    if (form.chainId===8453 && !builderCodePattern.test(form.builderCode.trim())) issues.builderCode = 'Enter your Base Builder Code starting with bc_.';
+    setErrors(issues);
     return !Object.keys(issues).length;
   };
   const openGuide = async () => {
@@ -44,7 +41,7 @@ export function AppForm({ w, app, onClose }: { w: Workspace; app?: TrackedApp; o
     catch { setError('Your application is saved. We could not refresh the workspace yet. Try again in a moment.'); }
     finally { setBusy(false); }
   };
-  return <Modal title={app ? 'Edit application' : 'Connect a Base app'} description={app ? 'Keep your application details up to date.' : 'Register your app, then install its tracking code.'} onClose={onClose} dismissible={!busy}>
+  return <Modal title={app ? 'Edit application' : 'Connect an app'} description={app ? 'Keep your application details up to date.' : 'Register your app, then install its tracking code.'} onClose={onClose} dismissible={!busy}>
     <form noValidate aria-label={app ? 'Edit application' : 'Connect application'} onSubmit={async e => {
       e.preventDefault(); if (busy || step === 'success') return;
       if (!validate()) { setStep('details'); return; }
@@ -66,29 +63,24 @@ export function AppForm({ w, app, onClose }: { w: Workspace; app?: TrackedApp; o
                 <input id="app-name" maxLength={60} placeholder={name || 'Auto-filled from your URL'} autoComplete="off" value={form.name} aria-invalid={Boolean(errors.name)} onChange={e=> update('name',e.target.value)} />
                 {errors.name && <small className="field-error">{errors.name}</small>}
               </label>
-              <label className="field">Network
-                <select value={customNetwork ? 'custom' : String(form.chainId)} onChange={e => {
-                  const custom = e.target.value === 'custom';
-                  setCustomNetwork(custom);
-                  if (!custom) update('chainId', Number(e.target.value));
-                }}>
-                  {networks.map(n => <option key={n.id} value={n.id}>{n.id===8453 ? 'Base Mainnet' : n.name} · {n.id}</option>)}
-                  <option value="custom">Custom EVM network</option>
-                </select>
-              </label>
-              {customNetwork && <label className="field">Custom chain ID<input type="number" min={1} max={2147483647} value={form.chainId || ''} onChange={e => update('chainId', Number(e.target.value))} aria-invalid={Boolean(errors.chainId)} />{errors.chainId && <small className="field-error">{errors.chainId}</small>}</label>}
-              <div className="tracking-id-preview"><span><Code2 size={14} />Workspace app ID</span><code>{id}</code><Badge>{app ? 'Fixed' : customId ? 'Custom' : 'Automatic'}</Badge></div>
+              <fieldset className="network-choices">
+                <legend>Network</legend>
+                {[[8453,'Base Mainnet','Web + onchain'],[0,'Off-chain','Website only']].map(([code,title,hint])=>
+                  <label key={code}><input type="radio" name="network" required checked={form.chainId===code} onChange={()=>update('chainId',Number(code))}/>
+                    {code===0?<Globe2 size={21}/>:<i aria-hidden="true"/>}
+                    <span>{title}<small>{hint}</small></span><Check size={16}/></label>)}
+              </fieldset>
+              {errors.chainId && <small role="alert" className="field-error">{errors.chainId}</small>}
+              {form.chainId===8453 && <label className="field">Builder Code<input required autoComplete="off" spellCheck={false} maxLength={100} placeholder="bc_…" value={form.builderCode} onChange={e=>update('builderCode',e.target.value)} />
+                <small className={errors.builderCode?'field-error':''}>{errors.builderCode || 'Use the code from your Base dashboard. Add it to your transactions for attribution.'}</small></label>}
+              <label className="field">Description <span className="optional">Optional</span><input maxLength={240} placeholder="What does your app do?" value={form.description} onChange={e=>update('description',e.target.value)}/></label>
               <details className="app-advanced" open={advancedOpen} onToggle={e => setAdvancedOpen(e.currentTarget.open)}><summary>Customize application<ChevronDown size={15} /></summary><div>
                 <label className="field">Category<select value={form.category} onChange={e => update('category', e.target.value as AppCategory)}>{['DeFi', 'Collectibles', 'Social', 'Commerce', 'Utility', 'Other'].map(c => <option key={c}>{c}</option>)}</select></label>
-                <label className="field">Workspace app ID<input value={id} disabled={Boolean(app)} maxLength={48} spellCheck={false} autoComplete="off" aria-invalid={Boolean(errors.id)} onChange={e => { setCustomId(true); update('id', e.target.value.toLowerCase()); }} /><small className={errors.id ? 'field-error' : ''}>{errors.id || 'Local to your workspace. Your SDK tracking ID is generated separately.'}</small></label>
-                {!app && customId && <button type="button" className="text-button" onClick={() => { setCustomId(false); setErrors(e => ({ ...e, id: '' })); }}>Use automatic ID</button>}
-                <label className="field">Description <span className="optional">optional</span><input maxLength={240} placeholder="A short description of your app" value={form.description} onChange={e => update('description', e.target.value)} /></label>
-                <label className="field">Builder Code <span className="optional">optional</span><input maxLength={100} placeholder="Your Base Builder Code" value={form.builderCode} onChange={e => update('builderCode', e.target.value)} /><small>Keep adding it to your onchain transactions as usual.</small></label>
-                <fieldset className="palette"><legend>Application color</legend>{palette.map(([color, name]) => <button key={color} aria-label={name + ' app color'} aria-pressed={form.color === color} type="button" style={{ background: color }} className={form.color === color ? 'chosen' : ''} onClick={() => update('color', color)}>{form.color === color && <Check size={14} />}</button>)}</fieldset>
+
               </div></details>
             </> : <>
               <h3 ref={stepHeading} tabIndex={-1}>Everything look right?</h3><p className="connect-intro">Review the details before {app ? 'saving your changes' : 'adding your app to this workspace'}.</p>
-              <div className="connect-review"><div><span>Application</span><strong>{preview.name}</strong></div><div><span>Domain</span><strong>{domain}</strong></div><div><span>Workspace app ID</span><code>{id}</code></div><div><span>Category</span><strong>{form.category}</strong></div><div><span>Network</span><strong>{networkName(form.chainId)}</strong></div></div>
+              <div className="connect-review"><div><span>Application</span><strong>{preview.name}</strong></div><div><span>Domain</span><strong>{domain}</strong></div>{preview.builderCode && <div><span>Builder Code</span><code>{preview.builderCode}</code></div>}<div><span>Category</span><strong>{form.category}</strong></div><div><span>Network</span><strong>{networkName(form.chainId)}</strong></div></div>
               {!app && <div className="connect-next"><Code2 size={19} /><div><strong>Next, add the SDK to your app.</strong><p>Your personalized guide will use this app’s ID and network. Events will appear after your integration sends them.</p></div></div>}
             </>}
             {error && <div className="form-error" role="alert">{error}</div>}

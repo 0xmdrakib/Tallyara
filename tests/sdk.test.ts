@@ -25,3 +25,33 @@ test('confirmation exceptions are captured and rethrown', async () => { const { 
 test('consent prevents events until opt-in and stops them after opt-out', () => { const { tracker, client } = create({ requireConsent: true }); assert.equal(client.events.length, 0); tracker.optIn(); assert.equal(client.events.length, 1); tracker.optOut(); tracker.track('form_submitted', { form_id: 'contact' }); assert.equal(client.events.length, 1); });
 test('custom safe metadata can be enabled, sensitive keys cannot', () => { const p = cleanProperties({ feature_id: 'export', email: 'test@example.com', arbitrary: 'no', error_message: 'Private Name' }, new Set(['feature_id', 'email', 'error_message'])); assert.deepEqual(p, { feature_id: 'export' }); });
 test('unknown errors never disclose raw exception messages', () => { assert.equal(safeError(new Error('private@example.com government identifier')), 'Transaction request failed'); });
+
+test('off-chain events exclude chain metadata, wallets and contract actions',()=>{
+  const {tracker,client}=create({offchain:true,chainId:8453,builderCode:'bc_demo'});
+  tracker.identifyWallet(address);
+  tracker.transactionSubmitted('mint',hash);
+  tracker.track('tx_failed');
+  tracker.interaction('swap','pool','contract');
+  tracker.track('$pageview',{chain_id:8453,connector:'wallet'});
+  tracker.formSubmitted('newsletter');
+  assert.deepEqual(client.identified,[]);
+  assert.deepEqual(client.events.map(e=>e.event),['app_opened','$pageview','form_submitted']);
+  for (const e of client.events) for(const key of ['chain_id','builder_code','connector','tx_hash']) assert.equal(e.properties[key],undefined);
+});
+test('Base transactions include the configured builder code',()=>{
+  const {tracker,client}=create({chainId:8453,builderCode:'bc_12345678'});
+  tracker.transactionSubmitted('swap',hash);
+  assert.equal(client.events.at(-1)?.properties.builder_code,'bc_12345678');
+});
+
+test('site analytics accepts public pageviews without profile, query or private routes',()=>{
+  Object.assign(window.location,{pathname:'/sign-in'});
+  const {tracker,client}=create({publicSiteOnly:true,offchain:true});
+  tracker.track('$pageview',{name:'Private',email:'user@example.test',utm_campaign:'private'});
+  const props=client.events.at(-1)!.properties;
+  assert.equal(props.$current_url,'https://app.example/sign-in');
+  for(const field of ['name','email','utm_campaign']) assert.equal(props[field],undefined);
+  Object.assign(window.location,{pathname:'/dashboard'});
+  tracker.track('$pageview');
+  assert.equal(client.events.length,2);
+});

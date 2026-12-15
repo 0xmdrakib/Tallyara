@@ -1,10 +1,6 @@
 export const appIdPattern = /^[a-z][a-z0-9-]{1,47}$/;
-export const networks = [
-  { id: 8453, name: 'Base' }, { id: 84532, name: 'Base Sepolia' },
-  { id: 1, name: 'Ethereum' }, { id: 10, name: 'Optimism' },
-  { id: 42161, name: 'Arbitrum' }, { id: 137, name: 'Polygon' },
-];
-export const networkName = (id: number) => networks.find(n => n.id === id)?.name ?? `Chain ${id}`;
+export const builderCodePattern = /^bc_[a-zA-Z0-9_-]{1,97}$/;
+export const networkName = (id: number) => id === 0 ? 'Off-chain' : id === 8453 ? 'Base Mainnet' : 'Chain ' + id;
 
 // Accept a pasted app URL, but retain only its hostname and optional port.
 export function normalizeAppDomain(value: string): string {

@@ -187,3 +187,68 @@ body {
   .workspace-shell .integration-downloads {flex-direction:column;width:100%}
   .workspace-shell .connect-footer .button {padding-inline:9px;font-size:12px}
 }
+
+.workspace-shell .global-search {
+  min-height:38px; padding:0 10px 0 13px; gap:10px; border:1px solid #d5e2da;
+  background:#f7faf8; border-radius:11px; color:#496258; font-size:13px; font-weight:500;
+  box-shadow:0 1px 2px #183e3106; transition:background .15s,border-color .15s;
+}
+.global-search:hover,.global-search:focus-visible {background:white;border-color:#6ea994}
+.workspace-shell .global-search>span {display:block}
+.workspace-shell .global-search kbd {margin-left:14px;background:white;color:#425e53;border:1px solid #dce5de;font-size:11px;padding:3px 6px;border-radius:5px}
+.workspace-shell .top-avatar {padding:0}
+.account-face {width:36px;height:36px;flex:none;background:#174e3d;color:white;display:grid;place-items:center;border-radius:50%;font-size:13px;font-weight:650}
+.account-face img {width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.workspace-shell .account-popup {padding:10px;top:calc(100% - 6px);width:304px;box-shadow:0 14px 44px #102f2121;border-radius:16px;z-index:50}
+.identity,.account-row {display:flex;align-items:center;gap:12px;padding:10px}
+.identity>div,.account-row>div {min-width:0;overflow-wrap:anywhere;font-size:14px;color:var(--ink)}
+.identity small,.account-row small {display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.account-popup p {padding:6px 10px 15px;border-bottom:1px solid var(--border);margin-bottom:6px;font-size:12px}
+.account-popup button {display:flex;align-items:center;width:100%;gap:12px;padding:12px;border-radius:9px;font-weight:550;color:var(--ink);font-size:14px}
+.account-popup button:hover {background:#eff6f1}
+.account-popup button:last-child {color:#9a4339}
+.account-popup button:last-child:hover {background:#fcf4ef}
+.workspace-shell .brand {margin-bottom:20px}
+.workspace-shell .sidebar nav button {margin:3px 0;min-height:42px}
+.nav-tools {border-top:1px solid var(--border);padding-top:10px;margin-top:14px}
+.nav-tools button[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.nav-insights {margin-left:17px;border-left:1px solid #ceded3;padding-left:5px}
+.preferences {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(265px,1fr);gap:20px;align-items:start;max-width:1050px}
+.preferences>div:first-child {display:grid;gap:20px;min-width:0}
+.preferences .account-row {justify-content:space-between;flex-wrap:wrap;padding:8px 22px 22px}
+.preferences .settings-fields {display:grid;grid-template-columns:minmax(0,1fr)}
+.preferences .settings-fields .button {justify-self:end}
+.network-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:none;padding:0;min-width:0}
+.network-choices legend {font-size:13px;font-weight:600;margin-bottom:8px}
+.network-choices label {display:flex;position:relative;gap:10px;align-items:center;padding:14px;border:1px solid #d7e1da;border-radius:12px;cursor:pointer;background:#fff;font-size:13px;font-weight:650;color:#234d3e}
+.network-choices label:has(:checked) {background:#eff9f3;border-color:#237257;box-shadow:inset 0 0 0 1px #237257}
+.network-choices label:has(:focus-visible) {outline:3px solid #82bcb0;outline-offset:2px}
+.network-choices input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.network-choices i {background:#0000ff;display:block;width:19px;height:19px;border-radius:2px;flex:none}
+.network-choices small {display:block;font-size:11px;color:var(--muted);font-weight:450;margin-top:3px}
+.network-choices svg:last-child {margin-left:auto;visibility:hidden}
+.network-choices :checked~svg:last-child {visibility:visible}
+.workspace-shell .connect-review code {overflow-wrap:anywhere}
+.workspace-shell select {cursor:pointer;min-height:36px;min-width:0;max-width:100%;color:#244d3f}
+@supports (appearance:base-select) {
+  .workspace-shell select,.workspace-shell select::picker(select) {appearance:base-select}
+  .workspace-shell select {background-image:none;align-items:center;gap:7px}
+  .workspace-shell select::picker-icon {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 4px 0 auto;flex:none}
+  .workspace-shell select::picker(select) {margin-block:6px;min-width:min(176px,90vw);max-width:calc(100vw - 24px);max-height:min(330px,55dvh);background:white;border:1px solid #d8e4dc;padding:5px;border-radius:13px;box-shadow:0 10px 36px #14392724;color:#334e42}
+  .workspace-shell option {padding:11px 12px;display:flex;align-items:center;gap:12px;min-height:42px;font:500 13px/1.4 'DM Sans Variable',sans-serif;white-space:normal;overflow-wrap:anywhere;cursor:pointer;border-radius:8px}
+  .workspace-shell option::checkmark {order:1;margin-left:auto;color:#14644b}
+  .workspace-shell option:hover,.workspace-shell option:focus {background:#f3f7f5}
+  .workspace-shell option:checked {background:#e5f3eb;color:#144a38;font-weight:650}
+}
+@media(max-width:1000px){.preferences{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){
+  .workspace-shell .global-search>span,.workspace-shell .global-search kbd {display:none}
+  .workspace-shell .global-search {width:38px;justify-content:center;padding:0}
+  .workspace-shell .global-search svg {width:18px;height:18px}
+  .workspace-shell .filterbar>div:first-child {min-width:0;flex-wrap:wrap}
+  .workspace-shell .filter-select {min-width:0;max-width:100%}
+}
+@media(max-width:520px){.network-choices{grid-template-columns:minmax(0,1fr)}.network-choices label{padding:10px 12px}}
+
+.network-choices {margin-bottom:18px}
+.workspace-shell .connect-content .field-error {display:block;margin-bottom:12px;color:#a43d31}

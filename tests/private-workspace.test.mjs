@@ -32,7 +32,7 @@ async function request(path, { method = 'GET', body, cookie } = {}) {
 }
 const sampleApp = {
   id: 'tallyara-qa-app', name: 'Workspace Integration Test', domain: 'https://qa.example',
-  category: 'Utility', color: '#157b72', chainId: 8453, description: '', builderCode: '', archived: false,
+  category: 'Utility', color: '#157b72', chainId: 8453, description: '', builderCode: 'bc_testapp1', archived: false,
 };
 
 test('Google is available only at the configured callback origin', async () => {
@@ -130,7 +130,7 @@ test('account usage isolates owners, enforces caps concurrently and rolls back o
     const filled = await config();
     assert.equal(filled.usage.apps, usage.limits.apps);
     assert.ok(filled.usage.bytes > 0);
-    await pool.query("UPDATE apps SET description = repeat('ক', 240), builder_code = repeat('ক', 100) WHERE owner = $1", [owner]);
+    await pool.query("UPDATE apps SET description = repeat('ক', 240), builder_code = 'bc_' || repeat('a', 97) WHERE owner = $1", [owner]);
     const full = await config();
     const original = full.apps[0];
     const grown = { ...original, name: 'ক'.repeat(60), domain: 'a'.repeat(62) + '.example' };

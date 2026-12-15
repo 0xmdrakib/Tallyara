@@ -26,8 +26,10 @@ test('tracking ID suggestions avoid existing and archived IDs within 48 characte
   const base = 'a'.repeat(48); const id = suggestAppId(base, '', [base]);
   assert.equal(id.length, 48); assert.ok(id.endsWith('-2')); assert.ok(appIdPattern.test(id));
 });
-test('server validation normalizes URLs and supports any positive EVM chain', () => {
-  const result = appSchema.parse({ id: 'my-app', name: ' My App ', domain: 'https://app.example.com/path?private=value', category: 'Other', color: '#157b72', chainId: 999, unexpected: 'discard' });
-  assert.equal(result.domain, 'app.example.com'); assert.equal(result.name, 'My App'); assert.equal(result.chainId, 999); assert.equal('unexpected' in result, false);
+test('server validation normalizes URLs and requires a Base code or an explicit off-chain choice', () => {
+  const result = appSchema.parse({ id: 'my-app', name: ' My App ', domain: 'https://app.example.com/path?private=value', category: 'Other', color: '#157b72', chainId: 8453, builderCode: 'bc_ab123', unexpected: 'discard' });
+  assert.equal(result.domain, 'app.example.com'); assert.equal(result.name, 'My App'); assert.equal(result.chainId, 8453); assert.equal('unexpected' in result, false);
+  assert.ok(appSchema.safeParse({...result,chainId:0,builderCode:''}).success);
+  for(const chainId of [8453,84532,1,undefined]) assert.equal(appSchema.safeParse({...result,chainId,builderCode:''}).success,false);
   assert.equal(appSchema.safeParse({ ...result, chainId: 0 }).success, false);
 });

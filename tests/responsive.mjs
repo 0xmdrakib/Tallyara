@@ -87,9 +87,14 @@ try {
     await press(page, page.getByRole('button', {name:'Connect app', exact:true}), touch);
     const setup = page.getByRole('dialog');
     await setup.getByLabel('App URL').fill('https://swap.example/test?private=hidden');
-    await setup.getByRole('combobox', {name:/Network/}).selectOption('84532');
+    assert.equal(await setup.locator('input[type=radio]:checked').count(),0);
+    await press(page,setup.getByRole('radio',{name:/Base Mainnet/}),touch);
+    await press(page,setup.getByRole('button',{name:'Review application'}),touch);
+    await setup.getByText(/Enter your Base Builder Code/).waitFor();
+    await press(page,setup.getByRole('radio',{name:/Off-chain/}),touch);
+    assert.equal(await setup.getByPlaceholder('bc_…').count(),0);
     await press(page, setup.getByRole('button', {name:'Review application'}), touch);
-    await setup.getByText('Base Sepolia', {exact:true}).waitFor();
+    await setup.getByText('Off-chain', {exact:true}).waitFor();
     await setup.locator('strong').filter({hasText:/^Swap$/}).waitFor();
     await press(page, setup.getByRole('button', {name:'Add application'}), touch);
     await setup.getByText('Swap is registered.').waitFor();
@@ -97,7 +102,7 @@ try {
     assert.match(trackingId, /^ta-[a-f0-9]{32}$/);
     await capture(page, width, 'registered');
     await press(page, setup.getByRole('button', {name:'Open integration guide'}), touch);
-    await page.getByText(/chainId: 84532/).first().waitFor();
+    await page.getByText(/offchain: true/).first().waitFor();
     assert.ok((await page.locator('pre').allTextContents()).some(code => code.includes(trackingId)));
     await capture(page, width, 'new-account-guide');
     await context.addCookies([{ name: 'next-auth.session-token', value: ownerCookie, url: base }]);
@@ -121,8 +126,7 @@ try {
     assert.equal(await brand.locator('.brand-mark').count(), 1);
     assert.equal(await brand.locator(':scope > span').count(), 2);
     assert.match(await brand.locator('.brand-mark').evaluate((element) => getComputedStyle(element).backgroundImage), /tallyara-mark\.svg/);
-    await press(page, page.locator('.workspace-trigger'), touch);
-    await page.getByRole('group', { name: 'Workspace actions' }).waitFor();
+    await press(page,page.locator('.sidebar').getByRole('button',{name:'Insights'}),touch);
     await capture(page, width, 'workspace-menu');
     await press(page, brand, touch);
     if (touch) assert.equal(await page.locator('.sidebar.mobile-open').count(), 0);
@@ -132,11 +136,21 @@ try {
       await capture(page, width, name.toLowerCase().replace(/ /g, '-'));
     }
 
+    await switchView('Overview','Overview');
+    await press(page,page.getByRole('combobox',{name:'Date range'}),touch);
+    await capture(page,width,'date-options');
+    await page.keyboard.press('Escape');
+    await press(page,page.getByRole('button',{name:'Search workspace'}),touch);
+    await page.getByRole('searchbox').or(page.getByRole('textbox',{name:'Search workspace'})).first().waitFor();
+    await capture(page,width,'search');
+    await page.keyboard.press('Escape');
     await switchView('Apps', 'Applications');
     await press(page, page.locator('main .heading-actions').getByRole('button', { name: 'Connect an app' }), touch);
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Application name').fill('LongWorkspaceNameUsedToCheckWrappingAtPhoneWidths');
     await dialog.getByLabel('App URL').fill('https://a-long-tested-application-domain-name.example/first-page');
+    await press(page,dialog.getByRole('radio',{name:/Base Mainnet/}),touch);
+    await dialog.getByPlaceholder('bc_…').fill('bc_ab12345');
     await capture(page, width, 'connect-app');
     await press(page, dialog.getByRole('button', { name: 'Review application' }), touch);
     await dialog.getByRole('heading', { name: 'Everything look right?' }).waitFor();
@@ -153,7 +167,8 @@ try {
     await capture(page, width, 'integration-code');
     await switchView('Settings', 'Settings');
     await page.getByRole('heading', { name: 'Account usage' }).waitFor();
-    await press(page, page.getByRole('button', { name: 'Workspace connection status' }), touch);
+    await press(page, page.getByRole('button', { name: 'Account menu' }), touch);
+    await capture(page,width,'profile');
     await press(page, page.locator('.status-popover').getByRole('button', {name:'Sign out'}), touch);
     await page.locator('.hero-copy').waitFor();
     await page.goto(base + '/dashboard');

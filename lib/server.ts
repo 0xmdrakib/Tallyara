@@ -12,7 +12,7 @@ export async function requireOwner() {
   if (!hasDatabaseConfig()) throw new HttpError(503, 'Workspace storage has not been configured.');
   return user.userId;
 }
-const requestsPerMinute = { write: 20, analytics: 8 };
+const requestsPerMinute = { write: 20, analytics: 20 };
 
 export async function reserveWorkspaceRequest(owner: string, scope: keyof typeof requestsPerMinute) {
   const now = sql`statement_timestamp()`;

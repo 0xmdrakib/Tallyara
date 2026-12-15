@@ -19,13 +19,13 @@ export function metrics(events: AnalyticsEvent[]) {
   const submitted = events.filter(e => e.event === 'tx_submitted').length;
   const confirmed = events.filter(e => e.event === 'tx_confirmed').length;
   const failed = events.filter(e => e.event === 'tx_failed').length;
-  return { wallets, events: events.length, submitted, confirmed, failed, success: confirmed + failed ? confirmed / (confirmed + failed) * 100 : 0, connections: events.filter(e => e.event === 'wallet_connected').length };
+  return { visitors: new Set(events.map(identity)).size, views:events.filter(e=>e.event==='$pageview').length, forms:events.filter(e=>e.event==='form_submitted' && e.properties.outcome!=='failed').length, wallets, events: events.length, submitted, confirmed, failed, success: confirmed + failed ? confirmed / (confirmed + failed) * 100 : 0, connections: events.filter(e => e.event === 'wallet_connected').length };
 }
 export function trend(events: AnalyticsEvent[], days: number, now = new Date()) {
-  const map = new Map<string, { date: string; wallets: Set<string>; transactions: number; failed: number; events: number }>();
-  for (let i = days - 1; i >= 0; i--) { const d = new Date(now); d.setUTCDate(d.getUTCDate() - i); const date = d.toISOString().slice(0, 10); map.set(date, { date, wallets: new Set(), transactions: 0, failed: 0, events: 0 }); }
-  for (const e of events) { const d = map.get(e.timestamp.slice(0, 10)); if (!d) continue; d.events++; if (isWallet(e)) d.wallets.add(e.distinctId.toLowerCase()); if (e.event === 'tx_confirmed') d.transactions++; if (e.event === 'tx_failed') d.failed++; }
-  return [...map.values()].map(d => ({ date: new Date(d.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }), wallets: d.wallets.size, transactions: d.transactions, events: d.events, success: d.transactions + d.failed ? d.transactions / (d.transactions + d.failed) * 100 : 0 }));
+  const map = new Map<string, { date: string; visitors: Set<string>; views:number; forms:number; wallets: Set<string>; transactions: number; failed: number; events: number }>();
+  for (let i = days - 1; i >= 0; i--) { const d = new Date(now); d.setUTCDate(d.getUTCDate() - i); const date = d.toISOString().slice(0, 10); map.set(date, { date, visitors:new Set(), views:0, forms:0, wallets: new Set(), transactions: 0, failed: 0, events: 0 }); }
+  for (const e of events) { const d = map.get(e.timestamp.slice(0, 10)); if (!d) continue; d.events++; d.visitors.add(identity(e)); if(e.event==='$pageview') d.views++; if(e.event==='form_submitted' && e.properties.outcome!=='failed') d.forms++; if (isWallet(e)) d.wallets.add(e.distinctId.toLowerCase()); if (e.event === 'tx_confirmed') d.transactions++; if (e.event === 'tx_failed') d.failed++; }
+  return [...map.values()].map(d => ({ date: new Date(d.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }), visitors:d.visitors.size, views:d.views, forms:d.forms, wallets: d.wallets.size, transactions: d.transactions, events: d.events, success: d.transactions + d.failed ? d.transactions / (d.transactions + d.failed) * 100 : 0 }));
 }
 export function delta(current: number, previous: number) { return previous ? (current - previous) / previous * 100 : current ? null : 0; }
 // Ordered, same-app, same-identity funnel. Repeated starts are allowed within the conversion window.
@@ -51,9 +51,9 @@ export function funnel(events: AnalyticsEvent[], steps: string[], windowHours = 
   }
   return steps.map((event, i) => ({ event, count: counts[i], conversion: counts[0] ? counts[i] / counts[0] * 100 : 0, dropoff: i ? counts[i - 1] - counts[i] : 0 }));
 }
-export function retention(events: AnalyticsEvent[], now = new Date()) {
+export function retention(events: AnalyticsEvent[], now = new Date(), sites = new Set<string>()) {
   const identities = new Map<string, Set<number>>();
-  const known = new Set(events.filter(isWallet).map(e => `${e.appId}:${identity(e)}`));
+  const known = new Set(events.filter(e=>isWallet(e)||sites.has(e.appId)).map(e => `${e.appId}:${identity(e)}`));
   for (const e of events) { const key = `${e.appId}:${identity(e)}`; if (!known.has(key)) continue; const set = identities.get(key) ?? new Set<number>(); set.add(Math.floor(Date.parse(e.timestamp) / dayMs)); identities.set(key, set); }
   const cohorts = new Map<number, { first: number; days: Set<number> }[]>();
   for (const days of identities.values()) { const first = Math.min(...days); const week = first - (new Date(first * dayMs).getUTCDay() + 6) % 7; const entries = cohorts.get(week) ?? []; entries.push({ first, days }); cohorts.set(week, entries); }
@@ -71,14 +71,14 @@ export function transactions(events: AnalyticsEvent[]) {
   }
   return [...map.values()].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 }
-export function acquisition(events: AnalyticsEvent[]) {
+export function acquisition(events: AnalyticsEvent[], web = false) {
   const rows = new Map<string, { source: string; visitors: Set<string>; wallets: Set<string>; converted: Set<string> }>();
   const first = new Map<string, string>();
   for (const e of [...events].sort((a, b) => a.timestamp.localeCompare(b.timestamp))) {
     const key = `${e.appId}:${identity(e)}`;
     if (!first.has(key)) first.set(key, String(e.properties.utm_source || 'direct'));
     const source = first.get(key)!; const row = rows.get(source) ?? { source, visitors: new Set(), wallets: new Set(), converted: new Set() };
-    row.visitors.add(key); if (isWallet(e)) row.wallets.add(key); if (e.event === 'tx_confirmed') row.converted.add(key); rows.set(source, row);
+    row.visitors.add(key); if (isWallet(e)) row.wallets.add(key); if (web ? e.event==='form_submitted' && e.properties.outcome!=='failed' : e.event === 'tx_confirmed') row.converted.add(key); rows.set(source, row);
   }
   return [...rows.values()].map(r => ({ source: r.source, visitors: r.visitors.size, wallets: r.wallets.size, conversions: r.converted.size, rate: r.visitors.size ? r.converted.size / r.visitors.size * 100 : 0 })).sort((a, b) => b.visitors - a.visitors);
 }
