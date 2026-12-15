@@ -70,6 +70,10 @@ try {
     await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
     assert.match(await page.locator('.signin-brand .brand-mark').evaluate((element) => getComputedStyle(element).backgroundImage), /tallyara-mark\.svg/);
     assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/tallyara-mark.svg');
+    const googleIcon = page.getByRole('button', {name:'Continue with Google'}).locator('.google-icon');
+    assert.ok(await googleIcon.isVisible());
+    assert.match(await googleIcon.evaluate(el => getComputedStyle(el).backgroundImage), /google\.svg/);
+    assert.ok((await page.request.get(base + '/google.svg')).ok());
     await capture(page, width, 'sign-in');
 
     const emptyOwner = await encode({

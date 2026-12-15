@@ -16,6 +16,12 @@ body {
 .signin-brand {margin-bottom:14px}
 .signin-card h1 {font-size:26px; font-weight:650}
 .signin-card .signin-action {background:#133f33;color:white;border-color:#133f33}
+.signin-action .google-icon {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: white url("/google.svg") center / 18px auto no-repeat;
+}
 .signin-card .signin-action:hover {background:#265a47}
 .workspace-shell .sidebar {padding-top:23px}
 .workspace-shell .brand {padding-bottom:24px}

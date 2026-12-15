@@ -23,6 +23,7 @@ export function GoogleSignIn() {
           }
         }}
       >
+        <span className="google-icon" aria-hidden="true" />
         {busy ? "Connecting to Google…" : "Continue with Google"}
       </button>
       {error && <p className="form-error" role="alert">Could not reach Google sign-in. Please try again.</p>}
