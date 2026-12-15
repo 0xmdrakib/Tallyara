@@ -1,14 +1,15 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutDashboard, Layers, Activity, ArrowLeftRight, Filter, Repeat2, Compass, Code2, Settings2, ChevronDown, ChevronRight, Plus, Search, LogOut, ArrowUpRight, CalendarDays, Download, RefreshCw, Menu, X, Check, AlertCircle, Globe2, ShieldCheck, ChartNoAxesCombined } from 'lucide-react';
+import { LayoutDashboard, Layers, Activity, ArrowLeftRight, Filter, Repeat2, Compass, Code2, Settings2, ChevronDown, ChevronRight, Plus, Search, LogOut, CalendarDays, Download, RefreshCw, Menu, X, Check, AlertCircle, Globe2, ShieldCheck, ChartNoAxesCombined } from 'lucide-react';
 import type { ConfigResponse, DataResponse, AnalyticsEvent } from '@/lib/types';
 import { metrics, periodBounds, selectEvents } from '@/lib/analytics';
-import { api, Modal, downloadCsv, type View, type Workspace } from './ui';
+import { api, downloadCsv, type View, type Workspace } from './ui';
 import { Overview } from './overview';
 import { Events, Transactions, Acquisition } from './activity';
 import { Funnels, Retention } from './audiences';
 import { Apps, AppForm } from './apps';
 import { Integration } from './integration';
+import { WorkspaceSearch } from './search';
 import { Settings } from './settings';
 const navigation = [
   { name: 'Overview', icon: LayoutDashboard }, { name: 'Apps', icon: Layers }, { name: 'Events', icon: Activity }, { name: 'Transactions', icon: ArrowLeftRight },
@@ -18,7 +19,7 @@ export function Dashboard() {
   const [view, updateView] = useState<View>('Overview'); const [selectedDays, setDays] = useState<number>(); const [appId, setAppId] = useState('');
   const [configError, setConfigError] = useState('');
   const [config, setConfig] = useState<ConfigResponse | null>(null); const [data, setData] = useState<DataResponse | null>(null);
-  const [loading, setLoading] = useState(false); const [error, setError] = useState(''); const [adding, setAdding] = useState(false); const [searchOpen, setSearchOpen] = useState(false); const [search, setSearch] = useState(''); const [statusOpen, setStatusOpen] = useState(false); const [insights, setInsights] = useState(false); const [mobile, setMobile] = useState(false); const [toast, setToast] = useState(''); const [autoRefresh, setAutoRefresh] = useState(true);
+  const [loading, setLoading] = useState(false); const [error, setError] = useState(''); const [adding, setAdding] = useState(false); const [searchOpen, setSearchOpen] = useState(false); const [statusOpen, setStatusOpen] = useState(false); const [insights, setInsights] = useState(false); const [mobile, setMobile] = useState(false); const [toast, setToast] = useState(''); const [autoRefresh, setAutoRefresh] = useState(true);
   const days = selectedDays ?? config?.settings.defaultDays ?? 30;
   const requestEpoch = useRef(0);
   const statusRef = useRef<HTMLDivElement>(null); const statusTriggerRef = useRef<HTMLButtonElement>(null);
@@ -39,7 +40,7 @@ export function Dashboard() {
     const syncView = () => { const hash = window.location.hash.slice(1); const nav = [...navigation.map(n => n.name), 'Integration', 'Settings'].find(v => v.toLowerCase() === hash); updateView((nav as View) || 'Overview'); setMobile(false); }; syncView();
     window.addEventListener('popstate', syncView); window.addEventListener('hashchange', syncView);
     void Promise.resolve().then(reloadConfig).catch(e => setConfigError(e instanceof Error ? e.message : 'Could not load workspace.'));
-    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); setSearchOpen(s => !s); } };
+    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); if(document.querySelector('dialog[open]:not(.workspace-search)')) return; setMobile(false); setStatusOpen(false); setSearchOpen(s => !s); } };
     window.addEventListener('keydown', key); return () => { window.removeEventListener('keydown', key); window.removeEventListener('popstate', syncView); window.removeEventListener('hashchange', syncView); };
   }, [reloadConfig]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 4500); return () => clearTimeout(timer); }, [toast]);
@@ -104,7 +105,6 @@ export function Dashboard() {
   const dateEnd = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const profile = config?.profile;
   const workspaceInitials = (profile?.name ?? config?.settings.name ?? 'My workspace').trim().split(/\s+/).slice(0, 2).map(word => [...word][0]).join('').toUpperCase() || 'T';
-  const searchResults = [...navigation.map(n => ({ type: 'Page', label: n.name, action: () => setView(n.name) })), { type: 'Page', label: 'Integration', action: () => setView('Integration') }, { type: 'Page', label: 'Settings', action: () => setView('Settings') }, ...apps.map(a => ({ type: 'Application', label: a.name, action: () => { setAppId(a.id); setView('Overview'); } }))].filter(r => r.label.toLowerCase().includes(search.toLowerCase()));
   return <div className="workspace-shell" data-ready={config !== null}><a className="skip-link" href="#main-content">Skip to content</a>{mobile && <button className="sidebar-overlay" aria-label="Close menu" onClick={() => setMobile(false)} />}
     <aside className={`sidebar ${mobile ? 'mobile-open' : ''}`} inert={smallScreen && !mobile}><button className="brand" onClick={() => setView('Overview')} aria-label="Tallyara overview"><span className="brand-mark" aria-hidden="true" /><span className="brand-name">Tallyara</span></button>
       <span className="nav-label">WORKSPACE</span>
@@ -137,7 +137,7 @@ export function Dashboard() {
       </main>
     </div>
     {adding && <AppForm w={w} onClose={() => setAdding(false)} />}
-    {searchOpen && <Modal title="Search workspace" description="Jump to an application or a workspace page." onClose={() => { setSearchOpen(false); setSearch(''); }}><div className="command-search"><Search size={18} /><input autoFocus placeholder="Search your workspace…" aria-label="Search workspace" value={search} onChange={e => setSearch(e.target.value)} /></div><div className="command-results">{searchResults.map(r => <button key={r.type + r.label} onClick={() => { r.action(); setSearchOpen(false); setSearch(''); }}><span>{r.label}<small>{r.type}</small></span><ArrowUpRight size={15} /></button>)}{!searchResults.length && <p className="muted">No matching pages or applications.</p>}</div><div className="command-footer"><kbd>esc</kbd> to close <span>⌘ / Ctrl K to open</span></div></Modal>}
+    {searchOpen && <WorkspaceSearch workspace={w} pages={[...navigation, {name:'Integration',icon:Code2}, {name:'Settings',icon:Settings2}]} close={()=>setSearchOpen(false)}/>}
     {toast && <div className="toast" role="status"><Check size={16} />{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={14} /></button></div>}
   </div>;
 }
