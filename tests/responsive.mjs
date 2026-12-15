@@ -65,6 +65,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await capture(page, width, 'landing');
     const header = page.locator('.site-bar');
+    assert.equal(await header.evaluate(el=>el.offsetHeight), width <= 720 ? 56 : 64);
     const product = header.getByRole('navigation');
     if (width <= 720) {
       assert.equal(await product.isVisible(), false);

@@ -1,5 +1,5 @@
 .home {
-  --header-height:96px;
+  --header-height:64px;
   --forest: #103b32;
   --cream: #fff9e9;
   color: var(--forest);
@@ -57,10 +57,10 @@
 }
 .home a { gap: 9px; font-weight: 550; width: fit-content; transition: background .18s, color .18s; }
 .home a:hover { color: #35785a; }
-.home .wordmark { font-size: 28px; font-weight: 750; letter-spacing: -1.55px; }
-.wordmark .brand-mark { width: 34px; height: 34px; }
+.home .wordmark { font-size: 25px; font-weight: 750; letter-spacing: -1.55px; }
+.wordmark .brand-mark { width: 30px; height: 30px; }
 .site-login,.site-actions a { border-radius: 40px; }
-.site-login { border: 1px solid #133d3040; padding: 10px 20px; }
+.site-login { border: 1px solid #133d3040; padding: 7px 17px; }
 .hero-copy { text-align: center; padding: clamp(48px, 7svh, 110px) 20px clamp(245px, 21vw, 420px); }
 .home h1,.home h2 { font: 400 clamp(78px, 7.85vw, 132px)/.97 'Instrument Serif', Georgia, serif; letter-spacing: -.036em; text-wrap: balance; }
 .home em { color: #267158; font-weight: 400; }
@@ -97,7 +97,7 @@
   .home-features,.how {gap:26px}
 }
 @media(max-width:720px){
-  .home {--header-height:72px}
+  .home {--header-height:56px}
   .site-head .site-toggle {
     width:44px;height:44px;display:grid;place-items:center;
     border-radius:14px;border:1px solid #103b322e;color:var(--forest);
@@ -115,7 +115,7 @@
   .site-head nav a:hover {background:#eff5ee}
   .site-head nav .site-login {justify-content:space-between;background:var(--forest);color:white;margin-top:5px}
   .site-head nav .site-login:hover {background:#215947}
-  .home .wordmark {font-size:24px}
+  .home .wordmark {font-size:22px}
   .hero-copy {padding: clamp(38px,7svh,76px) 12px 235px}
   .home h1 {font-size:clamp(43px,12.2vw,76px)}
   .hero-copy p {font-size:16px; margin:22px auto 26px; max-width:370px}
